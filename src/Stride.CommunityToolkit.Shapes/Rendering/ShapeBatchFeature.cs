@@ -362,9 +362,7 @@ public sealed class ShapeBatchFeature : RootRenderFeature
             buffer = Buffer.Structured.New<T>(context.GraphicsDevice, capacity);
         }
 
-        // Pinned: the span is over a list's array, which the engine's Direct3D 11 upload would
-        // otherwise read by an address the garbage collector is free to move
-        buffer.SetDataPinned(context.CommandList, data);
+        buffer.SetData(context.CommandList, data);
     }
 
     /// <inheritdoc/>

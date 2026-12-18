@@ -140,9 +140,8 @@ internal sealed class GrowingPolyline : IDisposable
             return;
 
         var commandList = _game.GraphicsContext.CommandList;
-        // Pinned: see SetDataPinned for what the engine's Direct3D 11 upload does with an unpinned array
-        _vertexBuffer.SetDataPinned(commandList, (ReadOnlySpan<VertexPositionNormalTexture>)CollectionsMarshal.AsSpan(_vertices));
-        _indexBuffer.SetDataPinned(commandList, (ReadOnlySpan<int>)CollectionsMarshal.AsSpan(_indices));
+        _vertexBuffer.SetData(commandList, (ReadOnlySpan<VertexPositionNormalTexture>)CollectionsMarshal.AsSpan(_vertices));
+        _indexBuffer.SetData(commandList, (ReadOnlySpan<int>)CollectionsMarshal.AsSpan(_indices));
     }
 
     // The run collected so far as one ribbon, in the chart plane; a single point has no segment to draw

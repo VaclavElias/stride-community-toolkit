@@ -18,10 +18,10 @@ The `Program.cs` file shows how to:
 - Using SetTargetPose safely, once per physics step
 - StartupScript as a component with no per-frame Update
 - Moving a kinematic body so it pushes dynamic bodies
-- Using helpers: SceneSetup3D, UseSkybox, CreatePrimitive
+- Using helpers: SceneSetup3D, UseSkybox, AddGrabber, CreatePrimitive
 
 ![Give Me a Cube (SimulationUpdate)](media/simulation-update.webp)
 
 View on [GitHub](https://github.com/stride3d/stride-community-toolkit/tree/main/examples/code-only/E02_3D_GiveMeACube_SimulationUpdate).
 
-[!code-csharp[](../../../../examples/code-only/E02_3D_GiveMeACube_SimulationUpdate/Program.cs?start=1&end=90)]
+[!code-csharp[](../../../../examples/code-only/E02_3D_GiveMeACube_SimulationUpdate/Program.cs?start=1&end=97)]

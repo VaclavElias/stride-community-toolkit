@@ -155,9 +155,8 @@ public class BufferedEntityInstancing : InstancingUserBuffer, IInstancing, IDisp
             return;
         }
 
-        // Pinned: see SetDataPinned for what the engine's Direct3D 11 upload does with an unpinned array
-        InstanceWorldBuffer!.SetDataPinned(commandList, (ReadOnlySpan<Matrix>)Gather.WorldMatrices.AsSpan(0, count));
-        InstanceWorldInverseBuffer.SetDataPinned(commandList, (ReadOnlySpan<Matrix>)Gather.WorldInverseMatrices.AsSpan(0, count));
+        InstanceWorldBuffer!.SetData(commandList, (ReadOnlySpan<Matrix>)Gather.WorldMatrices.AsSpan(0, count));
+        InstanceWorldInverseBuffer.SetData(commandList, (ReadOnlySpan<Matrix>)Gather.WorldInverseMatrices.AsSpan(0, count));
 
         _needUpload = false;
         UploadSkippedLastFrame = false;
