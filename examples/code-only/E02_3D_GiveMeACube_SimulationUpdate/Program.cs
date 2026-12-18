@@ -20,7 +20,12 @@ const float OrbitRadius = 3f;
 const float OrbitSpeed = 1f;
 
 const float LooseCubeSize = 0.4f;
-const int LooseCubeCount = 8;
+
+// The orbit is divided into this many equal slots, one loose cube to a slot
+const int OrbitSlotCount = 30;
+
+// The orbiting cube starts on slot 0, so that slot and this many on each side of it stay empty
+const int ClearSlotsEachSide = 1;
 
 using var game = new Game();
 
@@ -28,6 +33,8 @@ game.Run(new SceneSetup3D().UseBepu().UseSkybox(), start: Start);
 
 void Start(Scene scene)
 {
+    game.AddGrabber();
+
     CreateCentreCube(scene);
     CreateLooseCubes(scene);
     CreateOrbitingCube(scene);
@@ -46,15 +53,15 @@ void CreateCentreCube(Scene scene)
 }
 
 /// <summary>
-/// Scatters small dynamic cubes evenly around the orbit path, so there is something for the orbiting
-/// cube to collide with.
+/// Places small dynamic cubes around the orbit path, so there is something for the orbiting cube to
+/// collide with, and leaves a gap where that cube starts.
 /// </summary>
 void CreateLooseCubes(Scene scene)
 {
-    for (var i = 0; i < LooseCubeCount; i++)
+    for (var slot = ClearSlotsEachSide + 1; slot < OrbitSlotCount - ClearSlotsEachSide; slot++)
     {
-        // The half step keeps the first cube clear of the orbiting cube's spawn point
-        var angle = MathUtil.TwoPi * (i + 0.5f) / LooseCubeCount;
+        // Slot 0 is along +Z from the centre, where the orbiting cube spawns
+        var angle = MathUtil.TwoPi * slot / OrbitSlotCount;
 
         // Size drives both the generated model and the generated collider
         var cube = game.CreatePrimitive(Primitive3D.Cube(LooseCubeSize));
@@ -118,7 +125,7 @@ concepts:
   - Using SetTargetPose safely, once per physics step
   - StartupScript as a component with no per-frame Update
   - Moving a kinematic body so it pushes dynamic bodies
-  - "Using helpers: SceneSetup3D, UseSkybox, CreatePrimitive"
+  - "Using helpers: SceneSetup3D, UseSkybox, AddGrabber, CreatePrimitive"
 tags:
   - 3D
   - Physics
