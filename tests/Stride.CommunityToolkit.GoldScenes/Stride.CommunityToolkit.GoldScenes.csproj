@@ -15,4 +15,14 @@
         <ProjectReference Include="..\..\src\Stride.CommunityToolkit.Shapes\Stride.CommunityToolkit.Shapes.csproj" />
     </ItemGroup>
 
+    <!-- The goldens are captured on WARP, and the one Windows ships changes with Windows Update, which moves
+         a few pixels by one level with no change here. This pins the renderer: the DLL beside the executable
+         wins the loader search over the one in System32. Stride pins the same version for its own tests. -->
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Direct3D.WARP" Version="1.0.22" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+        <Content Include="$(PkgMicrosoft_Direct3D_WARP)\build\native\bin\x64\d3d10warp.dll"
+                 Condition="'$(PkgMicrosoft_Direct3D_WARP)' != ''"
+                 Link="d3d10warp.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+
 </Project>

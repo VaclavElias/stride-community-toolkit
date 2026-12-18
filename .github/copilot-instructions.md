@@ -248,6 +248,18 @@ the worked examples. Verify against a package from `build/pack-local.cs`, not a 
   `COLOR`, `NORMAL`) an input of the shader, and a vertex buffer without it fails at the first draw with an
   `ArgumentException` from `PipelineState.CreateInputLayout`. Write such a stream once, unconditionally, at the
   top of the stage. The generated `_vs.hlsl` shows the inputs in `SPIRV_Cross_Input`.
+- **Buffer layout follows HLSL** (Stride 4.4.4). A `bool` in a `cbuffer` or a structured buffer takes 4 bytes,
+  so the C# struct that fills it uses `uint`; `Buffer<bool>` is error SDSL0320. A `cbuffer` member after an
+  array goes into the free space of the array's last element: a C# struct that fills a whole constant buffer
+  takes its offsets from the effect, not from counting fields. A texture, sampler or buffer inside a `cbuffer`
+  is error SDSL0316; it belongs in an `rgroup`.
+- **A `static` initial value is computed once, when the shader starts** (Stride 4.4.4). It may read `cbuffer`
+  members and constants; it may not read streams, call a method another shader can override, or write
+  anything (SDSL0321 to SDSL0323). Code that needs those goes into a method.
+- **A composition's override runs after the declaring shader's** (Stride 4.4.4): a stage method that a class in
+  a `compose` slot overrides now runs after the override of the shader that declares the slot. Write
+  `SamplerState`, never `sampler` or `Sampler`, as a type (SDSL0319). A member with no C# equivalent, such as
+  a `float3x3`, gets no parameter key (warning SDSL0326).
 - **Reserved words that are easy to trip over:** `linear` and `half` (interpolation modifier and a
   type) cannot be identifiers. The parse error points at the wrong line; look for these first.
 - Integer streams are flat (`nointerpolation`) automatically; the keyword itself is parsed and
@@ -510,6 +522,10 @@ dotnet run --file build/gold-images.cs -- --only shapes-2d --noise              
 dotnet run --file build/gold-images.cs -- --only shapes-2d --update                       # accept a reviewed change
 ```
 
+- A capture or gold run opens a real window per scene, and each takes the keyboard focus from whoever is
+  typing. Start such a run through `dotnet run --file build/run-hidden.cs -- <command>`: the command and all it
+  starts run on a Windows desktop that is never shown, and the captures are identical. Leave it out only when
+  the window has to be seen.
 - `--review` writes to `screenshots-review/`, the gold script to `screenshots-review/gold/`, each
   with an `index.html` contact sheet. Nothing is committed by either.
 - The raw PNG carries whatever alpha the renderer left; flatten it or view it through the contact
@@ -518,7 +534,8 @@ dotnet run --file build/gold-images.cs -- --only shapes-2d --update             
   it per image, with a reason. A scene driven by unseeded randomness, real-time text or the network
   cannot be a golden - run `--noise` on a candidate first.
 - A golden is only valid for the renderer that made it; goldens meant to match across machines are
-  captured with `--warp` (Stride's software adapter).
+  captured with `--warp` (Stride's software adapter). The gold scenes project pins its version through the
+  `Microsoft.Direct3D.WARP` package, the one Stride's tests use; after changing it, capture every golden again.
 - To see the moment a scene reaches, capture two frames apart (`--frame`), not two runs.
 - The scene ids are in `tests/gold/scenes.jsonc`; `grep` the gold scenes for the type you changed to
   know which `--only` to run. Not every renderer has a scene: the flat 2D primitives and the prism do

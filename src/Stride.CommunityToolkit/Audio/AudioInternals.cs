@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 namespace Stride.CommunityToolkit.Audio;
 
 /// <summary>
-/// The two internal fields of the engine's audio types that runtime sound cannot do without.
+/// The one internal field of the engine's audio types that runtime sound cannot do without.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -17,16 +17,13 @@ namespace Stride.CommunityToolkit.Audio;
 /// listener - and the field holding it is internal.
 /// </para>
 /// <para>
-/// <b>The emitter's world transform.</b> <see cref="AudioEmitter"/> exposes position, forward, up
-/// and velocity, and the plain 3D path uses those. The HRTF path on XAudio2 does not: it takes the
-/// emitter's internal <c>WorldTransform</c> matrix, multiplies it by the inverse of the listener's,
-/// and hands the result to the HRTF processor. Left at its default of all zeros, the processor
-/// receives a degenerate orientation and produces silence. The engine's own emitter processor
-/// writes that field; <see cref="SoundEmitterScript"/> has to as well.
+/// The emitter needs no such access since Stride 4.4.4: the HRTF path builds the emitter's world
+/// matrix from its public position, forward and up, where it used to read an internal matrix that
+/// only the engine's own emitter processor wrote.
 /// </para>
 /// <para>
-/// <see cref="UnsafeAccessorAttribute"/> reads the fields without reflection cost. If a future
-/// engine renames one, the first call throws <see cref="MissingFieldException"/> rather than
+/// <see cref="UnsafeAccessorAttribute"/> reads the field without reflection cost. If a future
+/// engine renames it, the first call throws <see cref="MissingFieldException"/> rather than
 /// returning something wrong.
 /// </para>
 /// </remarks>
@@ -35,17 +32,9 @@ internal static class AudioInternals
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "Listener")]
     private static extern ref AudioListener? ListenerField(AudioListenerComponent component);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "WorldTransform")]
-    private static extern ref Matrix WorldTransformField(AudioEmitter emitter);
-
     /// <summary>
     /// The component's listener, or <see langword="null"/> until the entity has been processed -
     /// the engine creates it when the component enters a scene.
     /// </summary>
     internal static AudioListener? GetListener(AudioListenerComponent component) => ListenerField(component);
-
-    /// <summary>
-    /// Sets the emitter's world transform, which the HRTF path positions from.
-    /// </summary>
-    internal static void SetWorldTransform(AudioEmitter emitter, in Matrix worldTransform) => WorldTransformField(emitter) = worldTransform;
 }

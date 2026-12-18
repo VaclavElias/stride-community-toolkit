@@ -190,6 +190,60 @@ fast renderer remains the right tool for one cheap line of text with no setup.
 
 **In a game:** frame counters and dev HUDs, crash-screen diagnostics, retro console aesthetics.
 
+## Transform conventions: which way is forward
+
+**Where:** `core/Stride.Core.Mathematics/Matrix.cs` (`Forward`, `Backward`, `Up`, `Right`),
+`core/Stride.Core.Mathematics/Quaternion.cs` (`LookRotation`) and
+`engine/Stride.Engine/Engine/TransformComponent.cs`
+
+Stride is right-handed with Y up, and an entity looks along **-Z**: `Matrix.Forward` returns the
+negated third row of the matrix, and a camera renders along it. One engine method and one asset
+convention use the opposite axis, which is how a model ends up facing backwards.
+
+| | Value |
+|---|---|
+| Forward, up and right of an entity with no rotation | `(0, 0, -1)`, `(0, 1, 0)`, `(1, 0, 0)` |
+| Forward after `Quaternion.RotationY(MathUtil.PiOverTwo)` | `(-1, 0, 0)`: a positive yaw turns left, counter-clockwise seen from above |
+| Forward after `Quaternion.RotationX(MathUtil.PiOverTwo)` | `(0, 1, 0)`: a positive pitch looks up |
+| `Quaternion.LookRotation(direction, up)` | Points the local **+Z** axis along `direction`, so the entity's forward points away from it |
+| `Transform.Position`, `Rotation`, `Scale` | Relative to the parent |
+| `Transform.WorldMatrix` | World space, as of the last update: the engine refreshes it once a frame, `UpdateWorldMatrix()` at once |
+
+**The +Z trap.** `Quaternion.LookRotation` suits a model whose front is on +Z, which is where glTF
+puts the front of an asset. An entity turned with it shows its forward, -Z, to the opposite side.
+Pass the negated direction, or use the toolkit's look-at helpers, which do. A model authored facing
++Z goes on a child entity turned half round, `Quaternion.RotationY(MathUtil.Pi)`: the parent's
+forward is then the model's front, and all code turns the parent.
+
+**What a child inherits.** A child's `Position`, `Rotation` and `Scale` stay as written; its world
+matrix is its own matrix multiplied by the parent's. Take a parent at `(10, 0, 0)`, turned 90 degrees
+about Y and scaled by 2, and a child at the local position `(0, 0, -2)` with no rotation of its own:
+
+- The child's world position is `(6, 0, 0)`: two units along the parent's forward, doubled by its scale.
+- The child's world forward is `(-2, 0, 0)`: the parent's direction, and its scale as well.
+  `WorldMatrix.Forward` is not a unit vector under a scaled parent; normalise it before using it as
+  a direction.
+- `child.Transform.Position` still reads `(0, 0, -2)`. The world position is
+  `WorldMatrix.TranslationVector`.
+
+**In the toolkit:** `TransformExtensions` and `QuaternionUtil` take world-space input and write the
+local values that produce it.
+
+| Helper | What it does |
+|---|---|
+| `LookAt(target)` | Turns the entity so its forward points at a world-space point or at another transform. Under a rotated parent it writes the local rotation that gives that world direction. |
+| `FaceDirection(direction)` | The same for a world-space direction: a character that faces the way it moves. |
+| `QuaternionUtil.LookAt(eye, target, up)` | The rotation alone, with -Z towards the target. |
+| `TransformDirection`, `InverseTransformDirection` | A direction from local to world space, and back. The result carries the scale of the world matrix. |
+| `TransformPosition`, `InverseTransformPosition` | A point from local to world space, and back. |
+| `Translate(translation, Space.Self)` | Moves along the entity's own axes, so `(0, 0, -1)` is one unit forward; `Space.World` moves along the world's. |
+
+The direction and position helpers read the world matrix as it is. After changing a transform in the
+same frame, call `UpdateWorldMatrix()` on it first; the call updates its parents as well.
+
+**In a game:** a turret that tracks a target, a character that faces its velocity, a pickup parented
+to a hand, a muzzle flash spawned in front of a gun.
+
 ## Summary
 
 | Pattern | Engine source (under `sources/`) | Toolkit use | Game use |
@@ -202,6 +256,7 @@ fast renderer remains the right tool for one cheap line of text with no setup.
 | Picking helpers | `editor/.../GameEditor/Game/EditorGameHelper.cs` | Camera extensions, chart cursor | Placement, aiming, measuring |
 | Gizmo scripts | `editor/.../AssetEditors/Gizmos/` | TranslationGizmo and friends | In-game editors, photo modes |
 | Fast bitmap text | `engine/Stride.Graphics/FastTextRenderer.cs` | DebugTextSystem (and its lessons) | Dev HUDs, retro text |
+| Transform conventions | `core/Stride.Core.Mathematics/Matrix.cs` | `LookAt`, `FaceDirection`, the space helpers | Facing, aiming, parenting |
 
 ## Caveats
 

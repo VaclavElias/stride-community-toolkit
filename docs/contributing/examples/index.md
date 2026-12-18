@@ -180,9 +180,16 @@ dotnet run --file build/gold-images.cs -- --only shapes-2d --noise      # captur
 dotnet run --file build/gold-images.cs -- --gpu                         # the real GPU: quick to look at, never a golden
 ```
 
+Each scene opens a real window, which takes the keyboard focus while it is open. To keep working during a run, start it through `build/run-hidden.cs`, which runs a command on a Windows desktop that is never shown; the captures are the same files, byte for byte:
+
+```bash
+dotnet run --file build/run-hidden.cs -- dotnet run --file build/gold-images.cs
+dotnet run --file build/run-hidden.cs -- dotnet run --file build/capture-screenshots.cs -- --review
+```
+
 The comparison is Stride's own: the maximum channel difference of every pixel goes into a histogram (`1-2`, `3-5`, `6-15`, `16+`), and the default rule fails the image if **any** pixel differs by 3 or more. `tests/gold/thresholds.jsonc` can relax that per image, with a comment saying why; the scenes are built not to need it. Every run writes the new capture, a diff mask (red for 3 and above, yellow for 1 and 2) and a side-by-side contact sheet to `screenshots-review/gold/`, and prints the bounding box of the failing pixels so a failure can be placed without opening anything.
 
-The goldens are captured on **WARP**, Direct3D's software renderer, which is what the harness uses unless told `--gpu`: it is the one renderer every machine shares, bit-identical run to run, and a real GPU lands within a dozen levels of it - close, but over the rule, so a GPU capture must never become a golden. What else makes a capture reproducible: a fixed timestep with exactly one update per draw, so frame N is the same simulated instant every run; the profiler hidden and auto-exposure pinned, both of which run on real-time clocks; and the display scale pinned to 100% by the scenes, so pixel widths and font sizes do not follow the desktop. Run `--noise` on a new scene first: it shows what the harness would see with no change made.
+The goldens are captured on **WARP**, Direct3D's software renderer, which is what the harness uses unless told `--gpu`: it is the one renderer every machine shares, bit-identical run to run, and a real GPU lands within a dozen levels of it - close, but over the rule, so a GPU capture must never become a golden. The version of WARP is pinned too: the gold scenes project references the `Microsoft.Direct3D.WARP` package and copies its `d3d10warp.dll` beside the executable, where it is loaded in place of the copy in Windows, so a Windows update does not move a golden. Stride pins the same version for its own tests; after changing it, capture every golden again. What else makes a capture reproducible: a fixed timestep with exactly one update per draw, so frame N is the same simulated instant every run; the profiler hidden and auto-exposure pinned, both of which run on real-time clocks; and the display scale pinned to 100% by the scenes, so pixel widths and font sizes do not follow the desktop. Run `--noise` on a new scene first: it shows what the harness would see with no change made.
 
 The workflow `.github/workflows/gold-images.yml` runs the same comparison on every pull request that touches `src`, the scenes, the goldens or the harness, and uploads `screenshots-review/gold` as an artifact, so a failure is looked at there. A change that is meant to alter a golden updates it in the same pull request with `--update`, and the reviewer sees the new image next to the code.
 

@@ -3,17 +3,17 @@
 ## 🔗 Which version for which Stride
 
 Each toolkit release is built against one Stride release and will not work with another, because the
-engine's own packages change between them. Match the two:
+engine's own packages change between them. From Stride 4.4.4 the toolkit's version says which: it starts
+with the Stride version, and the fourth number counts the toolkit's releases on it, so `4.4.4.1-preview`
+is the first release for Stride 4.4.4 and `4.4.4.2-preview` the second. Earlier releases are matched by
+the table:
 
 | Stride      | Toolkit packages   |
 | ----------- | ------------------ |
+| 4.4.4       | `4.4.4.N-preview`  |
 | 4.4.3       | `1.0.0-preview.70` |
 | 4.4.1       | `1.0.0-preview.69` |
-| 4.4.1       | `1.0.0-preview.68` |
 | 4.4.0       | `1.0.0-preview.67` |
-| 4.4.0       | `1.0.0-preview.66` |
-| 4.4.0-beta8 | `1.0.0-preview.65` |
-| 4.4.0-beta5 | `1.0.0-preview.63` |
 | 4.3         | `1.0.0-preview.62` |
 | 4.2         | `1.0.0-preview.61` |
 

@@ -5,7 +5,7 @@
 The steps below show how to create a new Stride project using the command line. If you prefer Visual Studio Code, run the same commands from its integrated terminal. For the shortest possible start - one `.cs` file, no project file at all - see [Create a File-Based App](create-file-based-app.md).
 
 > [!NOTE]
-> Match the toolkit version to your Stride version - the table is in [Getting Started](../getting-started.md). `--prerelease` takes the newest preview, so on an older Stride pin it, for example `--version 1.0.0-preview.62` for Stride 4.3.
+> Match the toolkit version to your Stride version: since Stride 4.4.4 the toolkit's version starts with it (`4.4.4.1-preview`), and the earlier pairs are in [Getting Started](../getting-started.md). `--prerelease` takes the newest preview, so on an older Stride pin it, for example `--version 1.0.0-preview.62` for Stride 4.3.
 
 # [Windows](#tab/windows)
 

@@ -29,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "The package version, for example 1.0.0.0-preview.69; the tag and the release take the same name"
+        description: "The package version: the Stride version it is built for, then the toolkit release number on it, for example 4.4.4.1-preview; the tag and the release take the same name"
         required: true
         type: string
 
@@ -46,12 +46,19 @@ jobs:
       with:
         dotnet-version: 10.0.x
 
-    # A typo here would publish under a name nothing points at, so the shape is checked first
+    # A typo here would publish under a name nothing points at, so the shape is checked first. The version
+    # starts with the Stride version the packages are built for and ends with the toolkit's release number
+    # on it, counted from 1 because NuGet drops a zero fourth part: 4.4.4.1-preview, then 4.4.4.2-preview
     - name: Check the version
       shell: bash
       run: |
-        if [[ ! "$VERSION" =~ ^1\.0\.0\.0-preview\.[0-9]+$ ]]; then
-          echo "::error::'$VERSION' is not of the form 1.0.0.0-preview.N"
+        stride=$(sed -n 's:.*<StrideVersion>\(.*\)</StrideVersion>.*:\1:p' Directory.Build.props | head -n 1)
+        if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[1-9][0-9]*-preview$ ]]; then
+          echo "::error::'$VERSION' is not of the form <Stride version>.N-preview, for example $stride.1-preview"
+          exit 1
+        fi
+        if [[ "$VERSION" != "$stride."* ]]; then
+          echo "::error::'$VERSION' does not start with $stride, the StrideVersion in Directory.Build.props"
           exit 1
         fi
         if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" > /dev/null; then
