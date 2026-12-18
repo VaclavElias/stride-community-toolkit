@@ -87,16 +87,16 @@ public class FlightDeckTests
     public void SelectionWorksEvenWithoutAdvancingTime()
     {
         var ship = new ShipState();
-        new HudId("contacts", Index: 1).Activate(ship);
+        ship.Apply(new ShipCommand(ShipAction.SelectTarget, 1));
         Assert.Equal("BADGER", ship.Target.Callsign);
-        new HudId("radar", Index: 0).Activate(ship);
+        ship.Apply(new ShipCommand(ShipAction.SelectTarget, 0));
         Assert.Equal("RAIDER-1", ship.Target.Callsign);
 
-        new HudId("modes", Index: 0).Activate(ship);
+        ship.Apply(new ShipCommand(ShipAction.ActivateMode, 0));
         Assert.False(ship.Modes[0].Engaged);
-        new HudId("power", Index: 1).Activate(ship);
+        ship.Apply(new ShipCommand(ShipAction.FocusPower, 1));
         Assert.Equal(1, ship.Power.Focus);
-        new HudId("power", "balance").Activate(ship);
+        ship.Apply(new ShipCommand(ShipAction.FocusPower, PowerState.Balanced));
         Assert.Equal(PowerState.Balanced, ship.Power.Focus);
     }
 
@@ -108,14 +108,14 @@ public class FlightDeckTests
         ship.Advance(0.5f, 0.5f, Vector2.Zero);
         Assert.InRange(ship.LockProgress, 0.39f, 0.41f);
         ship.Advance(2f, 1.5f, Vector2.Zero);
-        new HudId("radar", Index: 0).Activate(ship);
+        ship.Apply(new ShipCommand(ShipAction.SelectTarget, 0));
         Assert.Equal(1f, ship.LockProgress);
         Assert.Contains("RAIDER-1", ship.Report!.Text);
 
-        new HudId("wing", Index: 3).Activate(ship);
+        ship.Apply(new ShipCommand(ShipAction.SelectWing, 3));
         Assert.Equal(-1, ship.FindContact(ship.Wing[ship.SelectedWing].Callsign));
         Assert.Equal(1f, ship.LockProgress);
-        new HudId("contacts", Index: 1).Activate(ship);
+        ship.Apply(new ShipCommand(ShipAction.SelectTarget, 1));
         Assert.Equal(0f, ship.LockProgress);
         Assert.False(ship.Modes[2].Engaged);
     }
@@ -191,5 +191,27 @@ public class FlightDeckTests
         Assert.Equal(1f, contact.ReturnStrength(contact.Angle));
         Assert.Equal(0f, contact.ReturnStrength(contact.Angle + 0.01f));
         Assert.Equal(contact.ReturnStrength(contact.Angle - 0.2f), contact.ReturnStrength(contact.Angle - 0.2f - MathUtil.TwoPi), 5);
+    }
+
+    [Theory]
+    [InlineData(0, 2f)]
+    [InlineData(1, 8f)]
+    [InlineData(2, 17f)]
+    [InlineData(3, 26f)]
+    [InlineData(4, 40f)]
+    public void ClosingSpeedIsTheRateAtWhichRangeFalls(int index, float time)
+    {
+        const float Delta = 0.05f;
+        var ship = new ShipState();
+        var contact = ship.Contacts[index];
+
+        ship.Advance(time - Delta, 0f, Vector2.Zero);
+        var before = contact.Range;
+        ship.Advance(time, Delta, Vector2.Zero);
+        var closing = contact.Closing;
+        ship.Advance(time + Delta, Delta, Vector2.Zero);
+        var estimate = (before - contact.Range) * 1000f / (2f * Delta);
+
+        Assert.InRange(MathF.Abs(closing - estimate), 0f, 0.05f);
     }
 }

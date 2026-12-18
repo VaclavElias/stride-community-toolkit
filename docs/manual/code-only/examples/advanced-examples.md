@@ -19,6 +19,7 @@ Custom engine extension points, third-party integration and multi-project archit
 - [Junkyard (Box2D)](junkyard-box2d.md): A faithful replica of the Box2D.NET BenchmarkJunkyard sample: 8,000 small five-sided rocks rain into a walled yard and a kinematic plow sweeps back and forth through the pile, driven by a target transform once per fixed step.
 - [Junkyard Playground (Box2D)](junkyard-playground-box2d.md): The playground sibling of the Junkyard replica: the same walled yard and sweeping plow, built the Stride way - every shape is an entity carrying ShapeComponent and a Box2D body, so components, scripts, events and the camera all join in.
 - [Various Constraints](constraints.md): The full tour of Bepu constraints in one interactive scene: a distance limit holding two spheres within a range, a distance servo actively driving a separation with spring settings, a ball socket pivoting a platform on a kinematic foundation, and point-on-line servos confining cubes to vertical tracks.
+- [Ship HUD](hud.md): Pilot a ship with three cockpit skins, Classic, Orbital Dawn and Vector Night.
 - [Rope - building a stable chain of constraints](constraint-rope.md): Bepu has no rope type, so a rope is a chain of small bodies tied together at runtime.
 - [Box2D.NET Physics](box2d-physics.md): A 2D simulation run by Box2D.NET rather than by Stride's own physics, with Stride reduced to drawing the result.
 - [Jitter2 Physics Integration](jitter2-physics.md): Demonstrates integrating the Jitter2 physics engine with Stride.

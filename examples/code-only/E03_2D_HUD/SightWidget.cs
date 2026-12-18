@@ -10,6 +10,8 @@ public sealed class SightWidget(ShipState ship, FlightBackground background) : H
 {
     private const string Name = "sight";
     private const float LabelWidth = 3.35f;
+    private const float Arm = 1.4f;
+    private const float Gap = 0.9f;
 
     public override void Draw(HudCanvas canvas, HudRect bounds)
     {
@@ -59,9 +61,6 @@ public sealed class SightWidget(ShipState ship, FlightBackground background) : H
     /// </summary>
     private static void DrawPitchLadder(HudCanvas canvas, HudRect bounds, FlightProjection view, Vector2 target, Vector2 label)
     {
-        const float Arm = 1.4f;
-        const float Gap = 0.9f;
-
         var colour = canvas.Theme.For(HudRole.Navigation);
         var center = bounds.Center;
         var window = bounds.Height / 2f - 0.25f;
@@ -75,19 +74,50 @@ public sealed class SightWidget(ShipState ship, FlightBackground background) : H
             if (pitch == 0 || MathF.Abs(offset) > window || MathF.Abs(offset) < 0.6f) continue;
 
             var y = center.Y + offset;
-            if (MathF.Abs(y - label.Y) < 0.43f || MathF.Abs(y - target.Y) < 0.55f) continue;
-
             var text = $"{pitch:+0;-0}";
 
             // Fades out towards the edge of the window rather than popping
             var fade = MathUtil.Clamp((window - MathF.Abs(offset)) / 0.5f, 0f, 1f);
 
             canvas.Style(new HudStyle(HudCanvas.Thin, 0f) { Dash = pitch > 0 ? 0f : 9f, Gap = 6f, Opacity = fade });
-            canvas.Line(new Vector2(center.X - Arm - Gap, y), new Vector2(center.X - Gap, y), HudCanvas.Thin, colour);
-            canvas.Line(new Vector2(center.X + Gap, y), new Vector2(center.X + Arm + Gap, y), HudCanvas.Thin, colour);
+            var blocked = Obstruction(y, target, label);
+            DrawArm(canvas, center.X - Gap - Arm, y, blocked, colour);
+            DrawArm(canvas, center.X + Gap, y, blocked, colour);
 
-            canvas.Text(new(Name, "pitch-left", pitch), text, new Vector2(center.X - Arm - Gap - 0.5f, y), HudText.Small, colour.WithAlpha(fade));
-            canvas.Text(new(Name, "pitch-right", pitch), text, new Vector2(center.X + Arm + Gap + 0.5f, y), HudText.Small, colour.WithAlpha(fade));
+            var left = center.X - Arm - Gap - 0.5f;
+            var right = center.X + Arm + Gap + 0.5f;
+            if (left + 0.4f < blocked.Left || left - 0.4f > blocked.Right)
+            {
+                canvas.Text(new(Name, "pitch-left", pitch), text, new Vector2(left, y), HudText.Digits, colour.WithAlpha(fade));
+            }
+
+            if (right + 0.4f < blocked.Left || right - 0.4f > blocked.Right)
+            {
+                canvas.Text(new(Name, "pitch-right", pitch), text, new Vector2(right, y), HudText.Digits, colour.WithAlpha(fade));
+            }
+        }
+    }
+
+    // The label and bracket are 1.05 units apart vertically. At most one can cross a given rung.
+    internal static (float Left, float Right) Obstruction(float y, Vector2 target, Vector2 label)
+    {
+        if (MathF.Abs(y - label.Y) < 0.43f) return (label.X - LabelWidth / 2f - 0.1f, label.X + LabelWidth / 2f + 0.1f);
+        if (MathF.Abs(y - target.Y) < 0.55f) return (target.X - 0.55f, target.X + 0.55f);
+
+        return (float.PositiveInfinity, float.PositiveInfinity);
+    }
+
+    private static void DrawArm(HudCanvas canvas, float start, float y, (float Left, float Right) blocked, Color colour)
+    {
+        var end = start + Arm;
+        if (start < blocked.Left)
+        {
+            canvas.Line(new Vector2(start, y), new Vector2(Math.Min(end, blocked.Left), y), HudCanvas.Thin, colour);
+        }
+
+        if (end > blocked.Right)
+        {
+            canvas.Line(new Vector2(Math.Max(start, blocked.Right), y), new Vector2(end, y), HudCanvas.Thin, colour);
         }
     }
 
@@ -127,7 +157,7 @@ public sealed class SightWidget(ShipState ship, FlightBackground background) : H
                 canvas.Bracket(position + side * half, side * 0.16f, 1.6f, colour);
             }
 
-            ShipDiagram.Draw(canvas, position, 0.29f, target.Type, ink, miniature: true);
+            ShipDiagram.Draw(canvas, position, 0.29f, target.Class, ink, miniature: true);
         }
 
         if (ship.LockProgress > 0f)

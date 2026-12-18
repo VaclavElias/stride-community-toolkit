@@ -50,15 +50,15 @@ public sealed class ModesWidget(ShipState ship) : HudWidget
             Additive = true,
         });
 
-        canvas.Tag(id);
+        canvas.Tag(new HudHit(id, new ShipCommand(ShipAction.ActivateMode, index)));
         canvas.ChamferedPanel(button.Center, button.Size, 0.14f, Color.Lerp(accent, theme.Text, engaged));
         canvas.Untag();
 
         // The decoy button carries its count on a second line
-        var caption = mode.Name switch
+        var caption = mode.Kind switch
         {
-            "DECOY" => $"DECOY\n{ship.Decoys}",
-            "LOCK" when mode.Engaged => ship.LockProgress == 1f ? "LOCKED" : $"LOCK\n{ship.LockProgress * 100f:0}%",
+            ModeKind.Decoy => $"DECOY\n{ship.Decoys}",
+            ModeKind.Lock when mode.Engaged => ship.LockProgress == 1f ? "LOCKED" : $"LOCK\n{ship.LockProgress * 100f:0}%",
             _ => mode.Name,
         };
 

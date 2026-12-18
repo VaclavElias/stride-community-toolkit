@@ -35,55 +35,11 @@ public sealed class HudCanvas
     private readonly Dictionary<HudId, Label> _labels = [];
     private readonly Dictionary<HudId, float> _animated = [];
 
-    // ShapeBatch.Tag is an object: an id assigned to it is boxed, so each id is boxed once and kept
-    private readonly Dictionary<HudId, object> _tags = [];
+    // ShapeBatch.Tag is an object. Box each distinct hit once and reuse it.
+    private readonly Dictionary<HudHit, object> _tags = [];
+    private readonly HudPointer _pointer = new();
 
-    private HudId? _hovered;
-    private int _hoveredContact = -1;
-    private Vector2? _press;
-    private bool _dragging;
-
-    internal PowerTriangle PowerControl { get; set; }
-
-    /// <summary>Discard stale pick regions and release any captured control on a layout change.</summary>
-    public void InvalidateLayout()
-    {
-        _layoutChanged = true;
-        _press = null;
-    }
-
-    /// <summary>Dispatch the previous frame’s pick and capture power drags until release.</summary>
-    public void HandlePointer(ShipState ship, bool clicked, bool down, Vector2? point)
-    {
-        _hoveredContact = _hovered switch
-        {
-            { Name: "radar" or "contacts" or "comms" } hit => hit.Index,
-            { Name: "wing", Index: >= 0 } hit => ship.FindContact(ship.Wing[hit.Index].Callsign),
-            _ => -1,
-        };
-
-        if (!down || point is null) _press = null;
-
-        if (clicked && _hovered is { } id)
-        {
-            id.Activate(ship);
-            if (id.Name == "power" && (id.Part is "split" or "balance" || id.Index >= 0))
-            {
-                _press = point;
-                _dragging = id.Part == "split";
-            }
-        }
-
-        if (_press is not { } start || point is not { } current) return;
-
-        _dragging |= Vector2.DistanceSquared(current, start) > 0.01f;
-        if (_dragging)
-        {
-            ship.Power.Allocate(PowerControl.Weights(current));
-            _hovered = new HudId("power", "split");
-            _hoveredContact = -1;
-        }
-    }
+    private HudHit? _hit;
     private bool _layoutChanged;
     private float _boot;
     private int _widget;
@@ -109,16 +65,17 @@ public sealed class HudCanvas
 
     public HudTheme Theme { get; private set; }
 
-    /// <summary>The pattern of the panels' glass.</summary>
-    public GlassPattern Glass { get; set; }
+    /// <summary>The scheme-tinted texture behind each instrument.</summary>
+    public PanelFinish Finish { get; set; }
 
     /// <summary>The ship's clock in seconds. It stops when the ship is frozen.</summary>
     public float Time { get; private set; }
 
-    /// <summary>Freeze decorative motion independently of the simulation clock.</summary>
+    /// <summary>Whether to hold decorative motion at its current phase.</summary>
     public bool Quiet { get; set; }
 
-    public float DecorationTime => Quiet ? 0f : Time;
+    /// <summary>The time used for the finish, pulses and moving diagrams. It stops with either Q or Space.</summary>
+    public float DecorationTime { get; private set; }
 
     /// <summary>The real time since the last frame, in seconds.</summary>
     public float Elapsed { get; private set; }
@@ -130,7 +87,15 @@ public sealed class HudCanvas
 
     public HudSkin Skin { get; private set; } = HudSkin.Classic;
 
-    /// <summary>Drop the previous layout's pick records for one update. Labels are restyled on their next use.</summary>
+    /// <summary>Releases pointer capture and discards the previous layout's pick for one update.</summary>
+    public void InvalidateLayout()
+    {
+        _layoutChanged = true;
+        _pointer.Cancel();
+    }
+
+    /// <summary>Changes the layout and restyles each label on its next use.</summary>
+    /// <param name="skin">The layout and presentation to apply.</param>
     public void SetSkin(HudSkin skin)
     {
         if (Skin == skin) return;
@@ -145,6 +110,7 @@ public sealed class HudCanvas
     /// <param name="pointer">The pointer, from (0,0) top left to (1,1) bottom right.</param>
     public void Begin(float time, float elapsed, Vector2 pointer)
     {
+        if (!Quiet) DecorationTime += time - Time;
         Time = time;
         Elapsed = elapsed;
         Opacity = 1f;
@@ -155,14 +121,21 @@ public sealed class HudCanvas
         LabelCount = 0;
 
         // A pick is answered from the frame last drawn, with the shapes the widgets tagged
-        _hovered = !_layoutChanged && Shapes.TryPick(pointer, out var hit, PickSlack) ? hit.Tag as HudId? : null;
+        _hit = !_layoutChanged && Shapes.TryPick(pointer, out var hit, PickSlack) ? hit.Tag as HudHit? : null;
         _layoutChanged = false;
     }
 
-    /// <summary>Tags the shapes drawn from here on with an id, for the pointer to find.</summary>
-    public void Tag(HudId id)
+    /// <summary>Resolves one pick from the previous frame before the widgets draw.</summary>
+    internal ShipCommand HandlePointer(bool clicked, bool down, Vector2? position) =>
+        _pointer.Update(_hit, clicked, down, position);
+
+    /// <summary>Tags the following shapes for hover feedback.</summary>
+    /// <param name="id">The widget or part the shapes belong to.</param>
+    public void Tag(HudId id) => Tag(new HudHit(id));
+
+    internal void Tag(HudHit hit)
     {
-        if (!_tags.TryGetValue(id, out var tag)) _tags[id] = tag = id;
+        if (!_tags.TryGetValue(hit, out var tag)) _tags[hit] = tag = hit;
 
         Shapes.Tag = tag;
     }
@@ -186,13 +159,13 @@ public sealed class HudCanvas
     {
         Theme = theme;
 
-        _boot = 0f;
+        _boot = Quiet ? float.MaxValue : 0f;
     }
 
     /// <summary>Called before each widget draws: sets its opacity from its place in the fade-in.</summary>
     public void NextWidget()
     {
-        Opacity = Quiet ? 1f : Easing.CubicEaseOut(MathUtil.Clamp((_boot - _widget * BootStagger) / BootFade, 0f, 1f));
+        Opacity = Easing.CubicEaseOut(MathUtil.Clamp((_boot - _widget * BootStagger) / BootFade, 0f, 1f));
 
         _widget++;
     }
@@ -214,7 +187,7 @@ public sealed class HudCanvas
         Shapes.Glow.Additive = style.Additive;
         Shapes.Dash.Set(style.Dash, style.Gap, style.Phase);
         Shapes.Gradient.Color = style.GradientTo;
-        Shapes.Gradient.Angular = style.Angular;
+        Shapes.Gradient.Kind = style.GradientKind;
         Shapes.Gradient.Direction = style.GradientAlong ?? Vector2.UnitY;
         Shapes.Opacity = style.Opacity * Opacity;
         Shapes.Textured = style.Textured;
@@ -266,13 +239,13 @@ public sealed class HudCanvas
     }
 
     /// <summary>Whether the pointer is over the shape tagged with this id.</summary>
-    public bool Hovers(HudId id) => _hovered == id;
+    public bool Hovers(HudId id) => _pointer.Hovered?.Id == id;
 
     /// <summary>Whether the pointer is over a panel or anything inside it.</summary>
-    public bool HoversPanel(string name) => _hovered?.Name == name;
+    public bool HoversPanel(string name) => _pointer.Hovered?.Id.Name == name;
 
     /// <summary>A radar return and its row refer to the same contact.</summary>
-    public bool HoversContact(int index) => index >= 0 && _hoveredContact == index;
+    public bool HoversContact(int index) => index >= 0 && _pointer.Hovered?.Contact == index;
 
     /// <summary>
     /// A value that follows its target smoothly: call it every frame with where the value should

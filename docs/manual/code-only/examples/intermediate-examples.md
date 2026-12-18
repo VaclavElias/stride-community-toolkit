@@ -19,7 +19,6 @@ A Stride subsystem used directly, or several concepts combined. These assume you
 - [Give Me a Cube (SimulationUpdate)](simulation-update.md): Drive an entity from the physics clock instead of the render loop.
 - [Raycast](raycast.md): Two raycasts with two jobs.
 - [Shape Queries](shape-queries.md): Two questions a raycast cannot answer: what is inside this volume right now, and what would this shape touch first if it moved that way.
-- [Ship HUD](hud.md): Pilot a ship with three cockpit skins, Classic, Orbital Dawn and Vector Night.
 - [Spatial Sound](spatial-sound.md): 3D positional audio for a runtime sound: a looping pad on an orb that circles a pillar, heard from the camera.
 - [Impact Sounds](audio-impacts.md): Balls of three sizes drop onto a plate and every landing is heard.
 - [Collision Group](collision-group.md): Collision groups are a number rule inside a layer: bodies with the same group Id ignore each other when their indexes are the same or adjacent, and collide when two or more apart.

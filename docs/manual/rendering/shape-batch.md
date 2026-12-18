@@ -133,14 +133,14 @@ shape that is only a line has a stroke.
 
 ### Follow a sweep with a gradient
 
-Set `Gradient.Angular` to fade a radar sweep at the same rate near the centre and at the rim.
+Set `Gradient.Kind` to `GradientKind.Angular` to fade a radar sweep at the same rate near the centre and at the rim.
 The fill starts at the requested angle and reaches `Gradient.Color` at the other end. A negative sweep
 runs clockwise in the XY plane. A full turn has a seam at the start. The exact centre takes the start colour.
 
 ```csharp
 var beam = new Color(90, 190, 255, 120);
 shapes.Gradient.Color = new Color(90, 190, 255, 0);
-shapes.Gradient.Angular = true;
+shapes.Gradient.Kind = GradientKind.Angular;
 shapes.DrawSector(Vector2.Zero, 3f, MathUtil.PiOverTwo, -MathUtil.PiOverFour, beam);
 shapes.Gradient.Clear();
 ```

@@ -20,7 +20,7 @@ public sealed class GaugesWidget(ShipState ship) : HudWidget
         var colour = canvas.Theme.For(HudRole.Engaged);
 
         DrawRing(canvas, content.Column(0, 3), 0, "POWER", systems.Power, colour);
-        DrawRing(canvas, content.Column(1, 3), 1, "TEMPERATURE", systems.Temperature, systems.Temperature > Hot ? HudTheme.Caution : colour);
+        DrawRing(canvas, content.Column(1, 3), 1, canvas.Skin.Compact ? "TEMP" : "TEMPERATURE", systems.Temperature, systems.Temperature > Hot ? HudTheme.Caution : colour);
         DrawRing(canvas, content.Column(2, 3), 2, "THRUST", systems.Thrust, colour);
     }
 
@@ -79,6 +79,6 @@ public sealed class GaugesWidget(ShipState ship) : HudWidget
         }
 
         canvas.Text(new(Name, "value", index), $"{value * 100f:0}%", center, new HudText(HudFont.Mono, open ? 0.54f : 0.46f), canvas.Theme.Text);
-        canvas.Text(new(Name, "caption", index), index == 1 ? "TEMP" : caption, center - new Vector2(0f, 1.42f), HudText.Caption, colour);
+        canvas.Text(new(Name, "caption", index), caption, center - new Vector2(0f, 1.42f), HudText.Caption, colour);
     }
 }

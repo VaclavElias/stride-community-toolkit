@@ -89,7 +89,7 @@
     href: dpi-aware.md
   - name: Game - Pong
     href: pong.md
-- name: C# Intermediate (49)
+- name: C# Intermediate (48)
   href: intermediate-examples.md
   items:
   - name: Procedural Geometry
@@ -114,8 +114,6 @@
     href: raycast.md
   - name: Shape Queries
     href: shape-queries.md
-  - name: Ship HUD
-    href: hud.md
   - name: Spatial Sound
     href: spatial-sound.md
   - name: Impact Sounds
@@ -190,7 +188,7 @@
     href: charts-2d.md
   - name: Charts 3D
     href: charts-3d.md
-- name: C# Advanced (23)
+- name: C# Advanced (24)
   href: advanced-examples.md
   items:
   - name: Custom Scene Renderers
@@ -215,6 +213,8 @@
     href: junkyard-playground-box2d.md
   - name: Various Constraints
     href: constraints.md
+  - name: Ship HUD
+    href: hud.md
   - name: Rope - building a stable chain of constraints
     href: constraint-rope.md
   - name: Box2D.NET Physics

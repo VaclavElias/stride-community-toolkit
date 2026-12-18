@@ -18,7 +18,7 @@ public sealed class TargetWidget(ShipState ship) : HudWidget
         var content = canvas.Panel(bounds, Name, "TARGET", target.Hostile ? "HOSTILE" : "FRIENDLY");
         var colour = target.Hostile ? HudTheme.Warning : theme.For(HudRole.Commanded);
 
-        if (canvas.Skin.Compact)
+        if (canvas.Skin.WireframeTarget)
         {
             DrawScan(canvas, content, target, colour);
             return;
@@ -29,7 +29,7 @@ public sealed class TargetWidget(ShipState ship) : HudWidget
         var facts = content.DropLeft(MarkerColumn + 0.2f);
 
         canvas.Text(new(Name, "callsign"), target.Callsign, new Vector2(facts.Left, facts.Top - 0.22f), HudText.Value.Left, theme.Text);
-        canvas.Text(new(Name, "type"), target.Type.ToUpperInvariant(), new Vector2(facts.Right, facts.Top - 0.22f), HudText.Caption.Right, colour);
+        canvas.Text(new(Name, "type"), target.Type, new Vector2(facts.Right, facts.Top - 0.22f), HudText.Caption.Right, colour);
 
         var rows = facts.DropTop(0.55f);
 
@@ -44,7 +44,7 @@ public sealed class TargetWidget(ShipState ship) : HudWidget
     {
         var heading = content.TakeTop(0.62f);
         canvas.Text(new(Name, "callsign"), target.Callsign, heading.At(0f, 0.5f), new HudText(HudFont.Mono, 0.5f).Left, canvas.Theme.Text);
-        canvas.Text(new(Name, "type"), target.Type.ToUpperInvariant(), heading.At(1f, 0.5f), HudText.Caption.Right, colour);
+        canvas.Text(new(Name, "type"), target.Type, heading.At(1f, 0.5f), HudText.Caption.Right, colour);
 
         var scan = content.DropTop(0.78f).TakeTop(2.46f);
         var drawing = scan.TakeLeft(3.84f);
@@ -62,7 +62,7 @@ public sealed class TargetWidget(ShipState ship) : HudWidget
             canvas.Line(drawing.At(0f, i / 6f), drawing.At(1f, i / 6f), 1f, grid);
         }
 
-        ShipDiagram.Draw(canvas, drawing.Center, 1.62f, target.Type, colour);
+        ShipDiagram.Draw(canvas, drawing.Center, 1.62f, target.Class, colour);
         DrawFact(canvas, facts.Row(0, 3), 0, "RNG", $"{target.Range:0.00} KM");
         DrawFact(canvas, facts.Row(1, 3), 1, "BRG", $"{MathF.Round(target.Bearing) % 360:000}°");
         DrawFact(canvas, facts.Row(2, 3), 2, "CLS", $"{target.Closing:+0;-0;0} M/S");
@@ -108,7 +108,7 @@ public sealed class TargetWidget(ShipState ship) : HudWidget
         var theme = canvas.Theme;
 
         canvas.Text(new(Name, "caption", index), caption, new Vector2(row.Left, row.Center.Y), HudText.Caption.Left, theme.For(HudRole.Frame));
-        canvas.Text(new(Name, "value", index), value, new Vector2(row.Right, row.Center.Y), HudText.Small.Right, theme.Text);
+        canvas.Text(new(Name, "value", index), value, new Vector2(row.Right, row.Center.Y), HudText.Digits.Right, theme.Text);
     }
 
     private static void DrawBar(HudCanvas canvas, HudRect row, int index, string caption, float value, Color colour)

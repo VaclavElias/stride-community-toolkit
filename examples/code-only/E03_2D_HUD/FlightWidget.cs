@@ -50,7 +50,7 @@ public sealed class FlightWidget(ShipState ship, FlightBackground background) : 
             if (major)
             {
                 canvas.Text(new(id, "tick", i), $"{tick * step:0}", position + axis * 0.43f,
-                    inward > 0f ? HudText.Small.Left : HudText.Small.Right, theme.Text.WithAlpha(alpha));
+                    inward > 0f ? HudText.Digits.Left : HudText.Digits.Right, theme.Text.WithAlpha(alpha));
             }
         }
 

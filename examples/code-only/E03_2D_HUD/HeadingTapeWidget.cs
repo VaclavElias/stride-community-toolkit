@@ -41,7 +41,7 @@ public sealed class HeadingTapeWidget(ShipState ship) : HudWidget
 
             if (!major || label == MaxLabels) continue;
 
-            canvas.Text(new(Name, "tick", label), $"{Wrap(degrees):000}", new Vector2(x, center.Y + 0.52f), HudText.Small, colour);
+            canvas.Text(new(Name, "tick", label), $"{Wrap(degrees):000}", new Vector2(x, center.Y + 0.52f), HudText.Digits, colour);
 
             label++;
         }
@@ -56,6 +56,8 @@ public sealed class HeadingTapeWidget(ShipState ship) : HudWidget
         canvas.Style(HudCanvas.Thin, 0.9f, theme.Ground);
         canvas.ChamferedPanel(readout, new Vector2(1.6f, 0.6f), 0.12f, colour);
         canvas.Text(new(Name, "value"), $"{Wrap(MathF.Round(heading)):000}", readout, HudText.Figure, theme.Text, theme.GlowFor(HudRole.Navigation));
+
+        canvas.Text(new(Name, "help"), "F4 HELP", new Vector2(bounds.Right - 0.25f, readout.Y), HudText.Caption.Right, colour.WithAlpha(0.75f));
 
         if (canvas.Skin.Compact) return;
 

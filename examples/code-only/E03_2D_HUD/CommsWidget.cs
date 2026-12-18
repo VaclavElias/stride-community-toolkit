@@ -68,7 +68,7 @@ public sealed class CommsWidget : HudWidget
             if (contact >= 0 && alpha > 0.5f)
             {
                 canvas.Style(0f, linked ? 0.12f : 0f, canvas.Theme.Text);
-                canvas.Tag(new HudId(Name, "speaker", contact));
+                canvas.Tag(new HudHit(new HudId(Name, "speaker", contact), Contact: contact));
                 canvas.Box(new Vector2(content.Center.X, y), new Vector2(content.Width, pitch), canvas.Theme.Text);
                 canvas.Untag();
             }

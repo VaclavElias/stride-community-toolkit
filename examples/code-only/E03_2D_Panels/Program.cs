@@ -475,7 +475,7 @@ void DrawOrnaments(Vector3 center, Theme theme)
 
     // The gradient follows the gauge through three quarters of a turn.
     shapes.Gradient.Color = theme.Accent.WithAlpha(30);
-    shapes.Gradient.Angular = true;
+    shapes.Gradient.Kind = GradientKind.Angular;
     shapes.DrawArc(
         new Vector2(center.X + PanelWidth / 2f - 0.5f, center.Y - PanelHeight / 2f + 0.5f),
         0.28f,

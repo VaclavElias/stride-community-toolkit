@@ -8,11 +8,12 @@ slug: hud
 Pilot a ship with three cockpit skins, Classic, Orbital Dawn and Vector Night. The radar, contacts table,
 sight and wireframe display follow one target, with range, relative bearing and closing speed.
 Click a contact to select it, press LOCK to acquire it or deploy a DECOY. Drag inside the power
-triangle to change acquisition time, shield recovery and thrust. Its corners are presets.
+triangle to change acquisition time, shield level and thrust. Its corners are presets.
 A/D turn, W/S pitch and M hands control back to the demo pilot. Space pauses and Tab cycles
-wingmen. K changes skin, T then 1–9 or 0 selects a colour scheme and G cycles four glass patterns.
+wingmen. K changes skin, T then 1 to 9 or 0 selects a colour scheme and G cycles five panel finishes.
+Try the theme-coloured wear with `--finish rust`.
 Switch between a procedural horizon and wireframe terrain with V, hide the scenery with B or
-reduce decorative motion with Q. F4 shows help. HUD shapes use one draw, scenery adds one
+hold decorative motion with Q. F4 shows help. HUD shapes use one draw, scenery adds one
 when enabled and world text renders separately.
 
 The `Program.cs` file shows how to:
@@ -23,7 +24,7 @@ The `Program.cs` file shows how to:
 - Hover and click through ShapeBatch picking - tag a shape, ask the batch what is under the pointer
 - Invisible tagged discs as hit areas for small things
 - A shader class as the batch's fill source, sampled only by the shapes drawn as textured
-- Four glass patterns selected by shader composition and an optional procedural background pass
+- Five panel finishes tinted by the active scheme and an optional procedural background pass
 - An angular sector gradient for the radar sweep
 - Projecting contacts into the pilot's view and steering in place
 - Picking the previous frame before updating a single simulation for all three skins
@@ -36,4 +37,4 @@ The `Program.cs` file shows how to:
 
 View on [GitHub](https://github.com/stride3d/stride-community-toolkit/tree/main/examples/code-only/E03_2D_HUD).
 
-[!code-csharp[](../../../../examples/code-only/E03_2D_HUD/Program.cs?start=1&end=252)]
+[!code-csharp[](../../../../examples/code-only/E03_2D_HUD/Program.cs?start=1&end=203)]

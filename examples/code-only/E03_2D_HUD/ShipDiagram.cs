@@ -2,7 +2,7 @@ using Stride.Core.Mathematics;
 
 namespace E03_2D_HUD;
 
-/// <summary>Project an original ship design from keel, wing and engine profiles onto the instrument glass.</summary>
+/// <summary>Projects an original ship design from keel, wing and engine profiles onto the instrument glass.</summary>
 internal static class ShipDiagram
 {
     // Longitudinal hull stations, from the nose (-X) to the exhaust. Y is up and Z runs across the wings.
@@ -12,16 +12,16 @@ internal static class ShipDiagram
         new(0.18f, 0.145f, 0.21f), new(0.56f, 0.13f, 0.19f), new(0.85f, 0.09f, 0.15f),
     ];
 
-    internal static void Draw(HudCanvas canvas, Vector2 center, float scale, string type, Color colour, bool miniature = false)
+    internal static void Draw(HudCanvas canvas, Vector2 center, float scale, ShipClass type, Color colour, bool miniature = false)
     {
         var angle = miniature ? 0.12f : 0.41f + 0.12f * MathF.Sin(canvas.DecorationTime * 0.56f);
         var (sin, cos) = MathF.SinCos(angle);
         var axisX = new Vector2(cos, sin * 0.54f) * scale;
         var axisY = new Vector2(0f, 0.67f) * scale;
         var axisZ = new Vector2(sin, -cos * 0.54f) * scale;
-        var span = type switch { "Fighter" => 1.04f, "Interceptor" => 0.6f, "Freighter" => 0.48f, _ => 0.79f };
-        var root = type == "Interceptor" ? -0.72f : -0.32f;
-        var tip = type == "Fighter" ? 0.28f : 0.77f;
+        var span = type switch { ShipClass.Fighter => 1.04f, ShipClass.Interceptor => 0.6f, ShipClass.Freighter => 0.48f, _ => 0.79f };
+        var root = type == ShipClass.Interceptor ? -0.72f : -0.32f;
+        var tip = type == ShipClass.Fighter ? 0.28f : 0.77f;
         var dim = colour.WithAlpha(0.52f);
         canvas.Style(1f, 0f);
 
@@ -72,7 +72,7 @@ internal static class ShipDiagram
         foreach (var station in Hull)
         {
             var position = center + axisX * station.X;
-            var width = station.Z * (type == "Freighter" ? 1.65f : 1f);
+            var width = station.Z * (type == ShipClass.Freighter ? 1.65f : 1f);
             var top = position + axisY * station.Y;
             var bottom = position - axisY * station.Y;
             var near = position + axisZ * width;

@@ -352,7 +352,7 @@ public sealed partial class ShapeBatch : RenderObject
     private ShapeStyle SweepStyle(Color color, Vector2 angles)
     {
         var style = CurrentStyle(color);
-        if (!Gradient.Angular || !style.Gradient.Enabled) return style;
+        if (Gradient.Kind != GradientKind.Angular || !style.Gradient.Enabled) return style;
 
         angles.Y = Math.Clamp(angles.Y, -MathUtil.TwoPi, MathUtil.TwoPi);
         return style with { Gradient = style.Gradient with { Angular = true, Direction = angles } };

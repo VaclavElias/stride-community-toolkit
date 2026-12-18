@@ -4,6 +4,7 @@
 // the project is added here, then given a golden with --only <name> --update.
 [
   { "name": "shapes-2d", "frame": 60 },
+  { "name": "shapes-angular", "frame": 60 },
   { "name": "shapes-3d", "frame": 60 },
   { "name": "text", "frame": 60 },
   { "name": "debug-shapes", "frame": 60 },

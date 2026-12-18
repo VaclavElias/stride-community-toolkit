@@ -76,10 +76,13 @@ public static class HudShapes
     /// An invisible disc the pointer can find, for things too small to hit: a radar contact, a
     /// corner of a diagram. Sets the style and the tag, and clears the tag.
     /// </summary>
-    public static void HitDisc(this HudCanvas canvas, HudId id, Vector2 center, float radius)
+    public static void HitDisc(this HudCanvas canvas, HudId id, Vector2 center, float radius) =>
+        canvas.HitDisc(new HudHit(id), center, radius);
+
+    internal static void HitDisc(this HudCanvas canvas, HudHit hit, Vector2 center, float radius)
     {
         canvas.Style(new HudStyle(0f, 1f) { Opacity = 0f });
-        canvas.Tag(id);
+        canvas.Tag(hit);
         canvas.Shapes.DrawSolidCircle(center, radius, Color.White);
         canvas.Untag();
     }

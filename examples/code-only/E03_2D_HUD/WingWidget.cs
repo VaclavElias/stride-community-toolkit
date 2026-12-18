@@ -25,18 +25,20 @@ public sealed class WingWidget(ShipState ship) : HudWidget
     {
         var theme = canvas.Theme;
         var wingman = ship.Wing[index];
+        var contact = ship.FindContact(wingman.Callsign);
         var id = new HudId(Name, Index: index);
+        var hit = new HudHit(id, new ShipCommand(ShipAction.SelectWing, index), contact);
         var accent = theme.For(HudRole.Engaged);
 
         // Selected against idle is three numbers: border width, fill alpha and glow
         var selected = canvas.Animate(new(Name, "selected", index), index == ship.SelectedWing ? 1f : 0f);
-        var hover = canvas.Animate(new(Name, "hover", index), canvas.Hovers(id) || canvas.HoversContact(ship.FindContact(wingman.Callsign)) ? 1f : 0f);
+        var hover = canvas.Animate(new(Name, "hover", index), canvas.Hovers(id) || canvas.HoversContact(contact) ? 1f : 0f);
         var lit = MathF.Max(selected, 0.5f * hover);
         if (canvas.Skin.Compact)
         {
             var ink = Color.Lerp(theme.Text, accent, 0.55f * lit);
             canvas.Style(1f, 0.12f * lit, accent);
-            canvas.Tag(id);
+            canvas.Tag(hit);
             canvas.ChamferedPanel(tile.Center, tile.Size, 0.1f, accent.WithAlpha(0.15f + 0.65f * lit));
             canvas.Untag();
             canvas.Text(new(Name, "callsign", index), wingman.Callsign, new Vector2(tile.Left + 0.12f, tile.Center.Y), HudText.Caption.Left, ink);
@@ -48,7 +50,7 @@ public sealed class WingWidget(ShipState ship) : HudWidget
         var pulse = 0.5f + 0.5f * MathF.Sin(canvas.DecorationTime * 3f);
 
         canvas.Style(new HudStyle(MathUtil.Lerp(HudCanvas.Thin, HudCanvas.Thick, selected), 0.45f + 0.3f * lit, theme.Ground) { Glow = (4f + 4f * pulse) * selected, GlowColour = theme.GlowFor(HudRole.Engaged), Additive = true });
-        canvas.Tag(id);
+        canvas.Tag(hit);
         canvas.ChamferedPanel(tile.Center, tile.Size, 0.16f, Color.Lerp(theme.Dim(HudRole.Engaged), accent, lit));
         canvas.Untag();
 

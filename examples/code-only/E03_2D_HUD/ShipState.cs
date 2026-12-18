@@ -16,6 +16,15 @@ public sealed class ShipState
     /// <summary>How many decoys the ship carries when full.</summary>
     private const int DecoyLoad = 48;
 
+    private float _reportSeconds;
+    private readonly Mode _lock = new(ModeKind.Lock);
+
+    /// <summary>Sets up the four mode buttons in display order.</summary>
+    public ShipState()
+    {
+        Modes = [new(ModeKind.Vtol, available: false), new(ModeKind.Gear) { Engaged = true }, _lock, new(ModeKind.Decoy)];
+    }
+
     public FlightState Flight { get; } = new();
 
     public SystemsState Systems { get; } = new();
@@ -24,11 +33,11 @@ public sealed class ShipState
 
     public Contact[] Contacts { get; } =
     [
-        new("RAIDER-1", "Corvette", hostile: true),
-        new("BADGER", "Fighter", hostile: false),
-        new("VIPER", "Fighter", hostile: false),
-        new("MAKO", "Interceptor", hostile: false),
-        new("HAULER-7", "Freighter", hostile: false),
+        new("RAIDER-1", ShipClass.Corvette, hostile: true),
+        new("BADGER", ShipClass.Fighter, hostile: false),
+        new("VIPER", ShipClass.Fighter, hostile: false),
+        new("MAKO", ShipClass.Interceptor, hostile: false),
+        new("HAULER-7", ShipClass.Freighter, hostile: false),
     ];
 
     public Wingman[] Wing { get; } =
@@ -39,13 +48,7 @@ public sealed class ShipState
         new("KESTREL", 0.3f),
     ];
 
-    public Mode[] Modes { get; } =
-    [
-        new("VTOL", available: false),
-        new("GEAR") { Engaged = true },
-        new("LOCK"),
-        new("DECOY"),
-    ];
+    public Mode[] Modes { get; }
 
     public CommsLine[] Comms { get; } =
     [
@@ -73,11 +76,9 @@ public sealed class ShipState
         {
             if (value == field) return;
             field = value;
-            if (Lock.Engaged) ReleaseLock();
+            if (_lock.Engaged) ReleaseLock();
         }
     }
-
-    private Mode Lock => Modes[2];
 
     public float LockProgress { get; private set; }
 
@@ -85,27 +86,46 @@ public sealed class ShipState
 
     public CommsLine? Report { get; private set; }
 
-    private float _reportSeconds;
+    /// <summary>Applies the action picked before the instruments draw, even while paused.</summary>
+    internal void Apply(ShipCommand command)
+    {
+        switch (command.Action)
+        {
+            case ShipAction.SelectTarget:
+                TargetIndex = command.Index;
+                break;
+            case ShipAction.SelectWing:
+                SelectedWing = command.Index;
+                break;
+            case ShipAction.ActivateMode:
+                ActivateMode(command.Index);
+                break;
+            case ShipAction.FocusPower:
+                Power.Focus = command.Index;
+                break;
+        }
+    }
 
-    /// <summary>Switch gear, acquire or release a contact, or fire a single decoy.</summary>
+    /// <summary>Switches gear, acquires or releases a contact, or fires one decoy.</summary>
+    /// <param name="index">The button in <see cref="Modes"/>.</param>
     public void ActivateMode(int index)
     {
         var mode = Modes[index];
         if (!mode.Available) return;
 
-        switch (mode.Name)
+        switch (mode.Kind)
         {
-            case "DECOY":
+            case ModeKind.Decoy:
                 Decoys--;
                 DecoyLife = 1f;
                 mode.Available = Decoys > 0;
                 Announce("Decoy deployed");
                 break;
-            case "LOCK" when Lock.Engaged:
+            case ModeKind.Lock when _lock.Engaged:
                 ReleaseLock();
                 break;
-            case "LOCK":
-                Lock.Engaged = true;
+            case ModeKind.Lock:
+                _lock.Engaged = true;
                 Announce($"Tracking {Target.Callsign}");
                 break;
             default:
@@ -116,7 +136,7 @@ public sealed class ShipState
 
     private void ReleaseLock()
     {
-        Lock.Engaged = false;
+        _lock.Engaged = false;
         LockProgress = 0f;
         Announce("Lock released");
     }
@@ -173,9 +193,9 @@ public sealed class ShipState
         if (_reportSeconds <= 0f) Report = null;
 
         DecoyLife = MathF.Max(0f, DecoyLife - elapsed / 1.6f);
-        if (Lock.Engaged && LockProgress < 1f)
+        if (_lock.Engaged && LockProgress < 1f)
         {
-            LockProgress = MathF.Min(1f, LockProgress + elapsed * (0.4f + 1.2f * Power.Shares[0]));
+            LockProgress = MathF.Min(1f, LockProgress + elapsed * (0.4f + 1.2f * Power.Weapons));
             if (LockProgress == 1f) Announce($"Locked on {Target.Callsign}");
         }
 
@@ -199,6 +219,11 @@ public sealed class ShipState
 /// <summary>Where the ship is going: the four figures the sight, the tapes and the compass show.</summary>
 public sealed class FlightState
 {
+    private bool _returnPending;
+    private float _returnWeight;
+    private float _headingOffset;
+    private float _pitchOffset;
+
     public float Speed { get; private set; }
 
     public float Altitude { get; private set; }
@@ -210,15 +235,11 @@ public sealed class FlightState
     /// <summary>In manual flight releasing the controls holds the current attitude.</summary>
     public bool Manual { get; private set; }
 
-    private float _returnWeight;
-    private float _headingOffset;
-    private float _pitchOffset;
-
-    /// <summary>Hand control back to the scripted pilot smoothly, even across north.</summary>
+    /// <summary>Switches between manual and scripted flight with a smooth handover across north.</summary>
     public void TogglePilot()
     {
         Manual = !Manual;
-        if (!Manual) _returnWeight = 1f;
+        _returnPending = !Manual;
     }
 
     internal void Advance(float time, float elapsed, Vector2 steering)
@@ -236,8 +257,10 @@ public sealed class FlightState
         var heading = 150f + 40f * MathF.Sin(time * 0.17f) + 6f * MathF.Sin(time * 0.9f);
         var pitch = 8f * MathF.Sin(time * 0.4f) + 3f * MathF.Sin(time * 1.3f);
 
-        if (_returnWeight == 1f)
+        if (_returnPending)
         {
+            _returnPending = false;
+            _returnWeight = 1f;
             _headingOffset = MathUtil.Mod(Heading - heading + 180f, 360f) - 180f;
             _pitchOffset = Pitch - pitch;
         }
@@ -269,13 +292,14 @@ public sealed class SystemsState
         var cycle = time % 20f;
 
         Shield = cycle < 10f ? 1f - cycle / 10f * 0.9f : 0.1f + (cycle - 10f) / 10f * 0.9f;
-        // Preserve the demo's drain and recovery at equal power. SHD changes how quickly a deficit is restored.
-        var recharge = power.Shares[1] - 1f / 3f;
-        Shield = Math.Clamp(Shield + recharge * (1f - Shield), 0f, 1f);
+
+        // Shield power offsets a share of the current deficit. Equal power preserves the demo cycle.
+        var boost = power.Shields - 1f / 3f;
+        Shield = Math.Clamp(Shield + boost * (1f - Shield), 0f, 1f);
         Fuel = 0.9f - time % 240f / 240f * 0.8f;
         Power = 0.55f + 0.35f * MathF.Sin(time * 0.6f);
         Temperature = 0.5f + 0.4f * MathF.Sin(time * 0.25f + 2f);
-        Thrust = MathUtil.Clamp(speed / 300f * (0.5f + 1.5f * power.Shares[2]) + 0.1f * MathF.Sin(time * 3f), 0f, 1f);
+        Thrust = MathUtil.Clamp(speed / 300f * (0.5f + 1.5f * power.Engines) + 0.1f * MathF.Sin(time * 3f), 0f, 1f);
     }
 }
 
@@ -295,10 +319,14 @@ public sealed class PowerState
     /// <summary>The share of each system, in the order of <see cref="Names"/>.</summary>
     public float[] Shares { get; } = [1f / 3f, 1f / 3f, 1f / 3f];
 
+    internal float Weapons => Shares[0];
+    internal float Shields => Shares[1];
+    internal float Engines => Shares[2];
+
     /// <summary>The focused system, <see cref="Balanced"/> or <see cref="Custom"/>.</summary>
     public int Focus { get; set; } = Balanced;
 
-    /// <summary>Set the split directly while dragging. The triangle supplies normalised weights.</summary>
+    /// <summary>Sets the split directly while dragging. The triangle supplies normalised weights.</summary>
     public void Allocate(Vector3 split)
     {
         Focus = Custom;
@@ -307,11 +335,11 @@ public sealed class PowerState
         Shares[2] = split.Z;
     }
 
-    /// <summary>Round cumulative shares so the three displayed percentages always add up to 100.</summary>
+    /// <summary>Rounds cumulative shares so the three displayed percentages always add up to 100.</summary>
     public int Percent(int index)
     {
-        var weapons = (int)MathF.Round(Shares[0] * 100f);
-        var combined = (int)MathF.Round((Shares[0] + Shares[1]) * 100f);
+        var weapons = (int)MathF.Round(Weapons * 100f);
+        var combined = (int)MathF.Round((Weapons + Shields) * 100f);
         return index switch { 0 => weapons, 1 => combined - weapons, _ => 100 - combined };
     }
 
@@ -333,11 +361,18 @@ public sealed class PowerState
 }
 
 /// <summary>A ship on the radar.</summary>
-public sealed class Contact(string callsign, string type, bool hostile)
+public sealed class Contact(string callsign, ShipClass type, bool hostile)
 {
+    private const float RangeAmplitude = 0.3f;
+    private const float RangeFrequency = 0.15f;
+
     public string Callsign { get; } = callsign;
 
-    public string Type { get; } = type;
+    /// <summary>The profile to draw for this ship.</summary>
+    public ShipClass Class { get; } = type;
+
+    /// <summary>The class caption displayed in the contact list and target panel.</summary>
+    public string Type { get; } = type.ToString().ToUpperInvariant();
 
     public bool Hostile { get; } = hostile;
 
@@ -366,14 +401,16 @@ public sealed class Contact(string callsign, string type, bool hostile)
     /// <summary>Beam afterglow for a clockwise sweep, with a continuous fade across north.</summary>
     public float ReturnStrength(float sweep) => MathF.Max(0f, 1f - MathUtil.Mod(Angle - sweep, MathUtil.TwoPi) / 0.54f);
 
-    /// <summary>Sample a past position in today's heading frame so turning never creates a trail.</summary>
+    /// <summary>Samples a past position in today's heading frame so turning never creates a trail.</summary>
     public static Vector2 Track(float time, int index, float heading)
     {
         var angle = MathUtil.DegreesToRadians(90f - RelativeAngle(time, index, heading));
         return new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * RangeFraction(time, index);
     }
 
-    private static float RangeFraction(float time, int index) => 0.6f + 0.3f * MathF.Sin(time * 0.15f + index * 2f);
+    private static float RangePhase(float time, int index) => time * RangeFrequency + index * 2f;
+
+    private static float RangeFraction(float time, int index) => 0.6f + RangeAmplitude * MathF.Sin(RangePhase(time, index));
 
     private static float RelativeAngle(float time, int index, float heading)
     {
@@ -392,7 +429,7 @@ public sealed class Contact(string callsign, string type, bool hostile)
         Distance = RangeFraction(time, index);
 
         // Minus the derivative of the distance, in metres per second
-        Closing = -0.6f * 0.5f * 0.15f * MathF.Cos(time * 0.15f + index * 2f) * ShipState.RadarRange * 1000f;
+        Closing = -RangeAmplitude * RangeFrequency * MathF.Cos(RangePhase(time, index)) * ShipState.RadarRange * 1000f;
 
         Hull = 0.55f + 0.4f * MathF.Sin(time * 0.05f + index * 1.7f);
         Shield = 0.5f + 0.5f * MathF.Sin(time * 0.3f + index);
@@ -410,9 +447,12 @@ public sealed class Wingman(string callsign, float value)
 }
 
 /// <summary>A mode the pilot can switch on, if the ship has it.</summary>
-public sealed class Mode(string name, bool available = true)
+public sealed class Mode(ModeKind kind, bool available = true)
 {
-    public string Name { get; } = name;
+    /// <summary>The command, independent of the button caption or position.</summary>
+    public ModeKind Kind { get; } = kind;
+
+    public string Name { get; } = kind.ToString().ToUpperInvariant();
 
     public bool Available { get; internal set; } = available;
 

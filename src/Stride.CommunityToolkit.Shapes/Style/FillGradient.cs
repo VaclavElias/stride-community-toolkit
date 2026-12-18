@@ -8,7 +8,7 @@ namespace Stride.CommunityToolkit.Shapes;
 /// </summary>
 /// <remarks>
 /// <para>
-/// With a <see cref="Color"/> set, the fill starts as the batch's fill colour at one extreme of the
+/// With a <see cref="Color"/> set and a linear gradient, the fill starts as the batch's fill colour at one extreme of the
 /// shape and reaches this colour at the opposite extreme, along <see cref="Direction"/>. It spans
 /// the shape's own extent, so a bar and a disc each run edge to edge whatever their size; a sector
 /// spans its wedge, not the disc it was cut from. Alpha counts: a fill that runs to its own colour
@@ -41,11 +41,12 @@ public sealed class FillGradient
     public Vector2 Direction { get; set; } = Vector2.UnitY;
 
     /// <summary>
-    /// When true, sectors and arcs with a width interpolate from the requested start along the signed
-    /// sweep. A full turn ends at the start seam. Annuli start on +X and run counter-clockwise.
-    /// Other shapes still use <see cref="Direction"/>. Defaults to false.
+    /// The interpolation to use. Defaults to <see cref="GradientKind.Linear"/>.
+    /// <see cref="GradientKind.Angular"/> follows the requested start and signed sweep of a sector
+    /// or a filled arc. A full turn ends at the start seam. Annuli start on +X and run counter-clockwise.
+    /// Other shapes still use <see cref="Direction"/>.
     /// </summary>
-    public bool Angular { get; set; }
+    public GradientKind Kind { get; set; } = GradientKind.Linear;
 
     /// <summary>Sets a linear gradient.</summary>
     /// <param name="color">The colour the fill runs to.</param>
@@ -53,7 +54,7 @@ public sealed class FillGradient
     public void Set(Color color, Vector2? direction = null)
     {
         Color = color;
-        Angular = false;
+        Kind = GradientKind.Linear;
 
         if (direction is { } d) Direction = d;
     }
@@ -62,6 +63,6 @@ public sealed class FillGradient
     public void Clear()
     {
         Color = null;
-        Angular = false;
+        Kind = GradientKind.Linear;
     }
 }

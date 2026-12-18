@@ -49,7 +49,7 @@ public sealed class ContactsWidget(ShipState ship) : HudWidget
 
         // The row's bar: faint until the pointer or the selection lights it
         canvas.Style(HudCanvas.Thin * selected, 0.04f + 0.08f * hover + 0.14f * selected, bar);
-        canvas.Tag(id);
+        canvas.Tag(new HudHit(id, new ShipCommand(ShipAction.SelectTarget, index), index));
         canvas.ChamferedPanel(row.Center, row.Size, 0.1f, bar.WithAlpha(selected));
         canvas.Untag();
 
@@ -74,8 +74,8 @@ public sealed class ContactsWidget(ShipState ship) : HudWidget
         }
 
         canvas.Text(new(Name, "callsign", index), contact.Callsign, new Vector2(row.At(Callsign, 0f).X, y), HudText.Small.Left, colour);
-        canvas.Text(new(Name, "type", index), contact.Type.ToUpperInvariant(), new Vector2(row.At(Type, 0f).X, y), HudText.Small.Left, colour.WithAlpha(0.7f));
-        canvas.Text(new(Name, "bearing", index), $"{MathF.Round(contact.Bearing) % 360:000}", new Vector2(row.At(Bearing, 0f).X, y), HudText.Small.Right, colour);
-        canvas.Text(new(Name, "range", index), $"{contact.Range:0.0}", new Vector2(row.Right - 0.1f, y), HudText.Small.Right, colour);
+        canvas.Text(new(Name, "type", index), contact.Type, new Vector2(row.At(Type, 0f).X, y), HudText.Small.Left, colour.WithAlpha(0.7f));
+        canvas.Text(new(Name, "bearing", index), $"{MathF.Round(contact.Bearing) % 360:000}", new Vector2(row.At(Bearing, 0f).X, y), HudText.Digits.Right, colour);
+        canvas.Text(new(Name, "range", index), $"{contact.Range:0.0}", new Vector2(row.Right - 0.1f, y), HudText.Digits.Right, colour);
     }
 }

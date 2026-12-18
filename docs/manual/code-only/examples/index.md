@@ -548,16 +548,6 @@ Prefer a list? Each level has its own page, linked from the table of contents.
     </div>
     <div class="col-xxl-4 col-md-6">
         <div class="card h-100">
-            <img src="media/hud.webp" class="card-img-top" alt="Screenshot of the Ship HUD example" width="1280" height="720" loading="lazy">
-            <div class="card-body">
-                <h3 class="card-title h6"><a class="stretched-link text-decoration-none text-body" href="hud.md">Ship HUD</a></h3>
-                <p><span class="badge text-bg-secondary">Shapes</span></p>
-                <p class="card-text">Pilot a ship with three cockpit skins, Classic, Orbital Dawn and Vector Night.</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-xxl-4 col-md-6">
-        <div class="card h-100">
             <img src="media/spatial-sound.webp" class="card-img-top" alt="Screenshot of the Spatial Sound example" width="1280" height="720" loading="lazy">
             <div class="card-body">
                 <h3 class="card-title h6"><a class="stretched-link text-decoration-none text-body" href="spatial-sound.md">Spatial Sound</a></h3>
@@ -1038,6 +1028,16 @@ Prefer a list? Each level has its own page, linked from the table of contents.
                 <h3 class="card-title h6"><a class="stretched-link text-decoration-none text-body" href="constraints.md">Various Constraints</a></h3>
                 <p><span class="badge text-bg-secondary">Physics</span></p>
                 <p class="card-text">The full tour of Bepu constraints in one interactive scene: a distance limit holding two spheres within a range, a distance servo actively driving a...</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xxl-4 col-md-6">
+        <div class="card h-100">
+            <img src="media/hud.webp" class="card-img-top" alt="Screenshot of the Ship HUD example" width="1280" height="720" loading="lazy">
+            <div class="card-body">
+                <h3 class="card-title h6"><a class="stretched-link text-decoration-none text-body" href="hud.md">Ship HUD</a></h3>
+                <p><span class="badge text-bg-secondary">Shapes</span></p>
+                <p class="card-text">Pilot a ship with three cockpit skins, Classic, Orbital Dawn and Vector Night.</p>
             </div>
         </div>
     </div>

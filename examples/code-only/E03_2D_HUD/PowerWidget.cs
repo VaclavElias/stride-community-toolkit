@@ -6,10 +6,14 @@ namespace E03_2D_HUD;
 /// How the reactor's output is shared: a triangle with a system at each corner and a dot that sits
 /// nearer the systems that get more. Click a corner to focus that system, or the middle to balance.
 /// </summary>
-public sealed class PowerWidget(ShipState ship) : HudWidget
+public sealed class PowerWidget(ShipState ship) : HudWidget, IHudDrag
 {
     private const string Name = "power";
     private const float DiagramColumn = 3.5f;
+
+    private PowerTriangle _triangle;
+
+    void IHudDrag.Drag(Vector2 position) => ship.Power.Allocate(_triangle.Weights(position));
 
     public override void Draw(HudCanvas canvas, HudRect bounds)
     {
@@ -52,9 +56,9 @@ public sealed class PowerWidget(ShipState ship) : HudWidget
             new(bounds.Center.X + half, bottom),
         ];
 
-        canvas.PowerControl = new PowerTriangle(corners[0], corners[1], corners[2]);
+        _triangle = new PowerTriangle(corners[0], corners[1], corners[2]);
         canvas.Style(0f, 0.045f, frame);
-        canvas.Tag(new HudId(Name, "split"));
+        canvas.Tag(new HudHit(new HudId(Name, "split"), Drag: this));
         canvas.Shapes.DrawSolidPolygon(corners, Vector2.Zero, 0f, frame);
         canvas.Untag();
 
@@ -82,14 +86,15 @@ public sealed class PowerWidget(ShipState ship) : HudWidget
             var label = corners[i] + new Vector2(0f, i == 0 ? 0.35f : -0.35f);
 
             canvas.Text(new(Name, "corner", i), PowerState.Names[i], label, HudText.Caption, colour);
-            canvas.HitDisc(id, corners[i], 0.45f);
+            canvas.HitDisc(new HudHit(id, new ShipCommand(ShipAction.FocusPower, i), Drag: this), corners[i], 0.45f);
 
             dot += corners[i] * power.Shares[i];
         }
 
         var balance = new HudId(Name, "balance");
 
-        canvas.HitDisc(balance, middle, 0.35f);
+        var reset = new ShipCommand(ShipAction.FocusPower, PowerState.Balanced);
+        canvas.HitDisc(new HudHit(balance, reset, Drag: this), middle, 0.35f);
 
         // The setting itself
         canvas.Style(new HudStyle(0f, 1f, commanded) { Glow = 6f, GlowColour = commanded, Additive = true });

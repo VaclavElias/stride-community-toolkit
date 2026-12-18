@@ -1,3 +1,4 @@
+using Stride.CommunityToolkit.Shapes;
 using Stride.Core.Mathematics;
 
 namespace E03_2D_HUD;
@@ -19,7 +20,7 @@ public sealed class RadarWidget(ShipState ship) : HudWidget
         var dim = theme.Dim(HudRole.Navigation);
         var glow = theme.GlowFor(HudRole.Navigation);
         var center = content.Center;
-        var classic = !canvas.Skin.Compact;
+        var classic = !canvas.Skin.CalibratedRadar;
         var radius = MathF.Min(content.Width, content.Height) / 2f - (classic ? 0.3f : 0.64f);
 
         // Ground disc
@@ -34,15 +35,12 @@ public sealed class RadarWidget(ShipState ship) : HudWidget
         canvas.Line(center - new Vector2(radius, 0f), center + new Vector2(radius, 0f), HudCanvas.Thin, dim);
         canvas.Line(center - new Vector2(0f, radius), center + new Vector2(0f, radius), HudCanvas.Thin, dim);
 
-        // Classic keeps its tangent fade. The new scopes fade by angle at every range.
         var sweep = ship.RadarSweep;
-        var middle = sweep + Trail / 2f;
 
         canvas.Style(new HudStyle(0f, 1f, colour.WithAlpha(0.45f))
         {
             GradientTo = colour.WithAlpha(0f),
-            Angular = !classic,
-            GradientAlong = classic ? new Vector2(-MathF.Sin(middle), MathF.Cos(middle)) : null,
+            GradientKind = GradientKind.Angular,
         });
         canvas.Shapes.DrawSector(center, radius - 0.03f, sweep, Trail, colour);
 
@@ -79,7 +77,7 @@ public sealed class RadarWidget(ShipState ship) : HudWidget
 
             if (degrees % 45 == 0)
             {
-                canvas.Text(new(Name, "bearing", degrees), $"{degrees:000}", center + dir * (radius + 0.49f), HudText.Small, colour);
+                canvas.Text(new(Name, "bearing", degrees), $"{degrees:000}", center + dir * (radius + 0.49f), HudText.Digits, colour);
             }
         }
 
@@ -121,7 +119,7 @@ public sealed class RadarWidget(ShipState ship) : HudWidget
         var colour = contact.Hostile ? HudTheme.Warning : theme.Text;
         var hover = canvas.Animate(new(Name, "hover", index), canvas.HoversContact(index) ? 1f : 0f);
 
-        var classic = !canvas.Skin.Compact;
+        var classic = !canvas.Skin.CalibratedRadar;
         if (classic)
         {
             canvas.Style(0f, 1f, colour);
@@ -139,7 +137,7 @@ public sealed class RadarWidget(ShipState ship) : HudWidget
                 canvas.Style(0f, 1f, Color.White);
                 canvas.Shapes.DrawSolidCircle(position, 0.046f, Color.White);
             }
-            else if (contact.Type == "Freighter")
+            else if (contact.Class == ShipClass.Freighter)
             {
                 canvas.Box(position, new Vector2(size * 1.5f), colour);
             }
@@ -172,7 +170,7 @@ public sealed class RadarWidget(ShipState ship) : HudWidget
             }
         }
 
-        canvas.HitDisc(id, position, 0.3f);
+        canvas.HitDisc(new HudHit(id, new ShipCommand(ShipAction.SelectTarget, index), index), position, 0.3f);
     }
 
     private static Vector2 Direction(float angle) => new(MathF.Cos(angle), MathF.Sin(angle));

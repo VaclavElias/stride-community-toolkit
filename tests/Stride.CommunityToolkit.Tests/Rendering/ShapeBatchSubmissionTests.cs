@@ -30,12 +30,12 @@ public class ShapeBatchSubmissionTests
     {
         var batch = new ShapeBatch();
         batch.Gradient.Color = Color.Blue;
-        batch.Gradient.Angular = true;
+        batch.Gradient.Kind = GradientKind.Angular;
         batch.DrawSector(Vector2.Zero, 1f, -0.4f, sweep, Color.White);
         batch.DrawArc(Vector2.Zero, 1f, -0.4f, sweep, Color.White, 0.1f);
         batch.Gradient.Clear();
 
-        Assert.False(batch.Gradient.Angular);
+        Assert.Equal(GradientKind.Linear, batch.Gradient.Kind);
         Assert.Equal(2, batch.Instances.Count);
         foreach (var instance in batch.Instances)
         {
@@ -51,13 +51,14 @@ public class ShapeBatchSubmissionTests
     public void AngularModeAffectsOnlySweptFills()
     {
         var batch = new ShapeBatch();
-        batch.Gradient.Angular = true;
+        batch.Gradient.Kind = GradientKind.Angular;
         batch.DrawSector(Vector2.Zero, 1f, 0f, 1f, Color.White);
         batch.Gradient.Color = Color.Blue;
         batch.DrawRectangle(Vector2.Zero, Vector2.One, Color.White);
         batch.DrawArc(Vector2.Zero, 1f, 0f, 1f, Color.White);
         batch.DrawSector(Vector2.Zero, 1f, 0f, 0f, Color.White);
         batch.Gradient.Set(Color.Red);
+        Assert.Equal(GradientKind.Linear, batch.Gradient.Kind);
         batch.DrawSector(Vector2.Zero, 1f, 0f, 1f, Color.White);
 
         Assert.Equal(4, batch.Instances.Count);

@@ -21,14 +21,15 @@ public sealed class FlightBackground
         _batch = game.AddShapeBatch(fill: _sky);
         // The 2D compositor sorts transparent objects back to front, using the batch's bounds.
         _batch.BoundingBox = new BoundingBoxExt { Center = new Vector3(0f, 0f, -1f) };
-        _batch.Fill.Set(Color.White, 1f);
     }
 
+    /// <summary>Whether the active scenery is the wireframe terrain.</summary>
     public bool Terrain { get; set; }
 
+    /// <summary>Whether to draw the scenery behind the sight.</summary>
     public bool Enabled { get; set; } = true;
 
-    /// <summary>Submit one textured rectangle, or leave the batch empty to skip the draw.</summary>
+    /// <summary>Submits one textured rectangle, or leaves the batch empty to skip the draw.</summary>
     public void Draw(Vector2 center, Vector2 size, float heading, float pitch, Color tint)
     {
         if (!Enabled) return;

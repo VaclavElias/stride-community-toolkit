@@ -10,35 +10,37 @@ using Stride.Engine;
 using Stride.Games;
 using Stride.Input;
 using Stride.Rendering.Materials.ComputeColors;
-using System.Globalization;
 
-// The instruments share one ShapeBatch. A second batch draws the optional background.
-// K changes skin, B toggles scenery, V changes the view, G changes glass. F4 shows help. T opens the schemes,
-// 1 to 9 and 0 select one. Click a contact, wing tile, mode or power corner. Drag to split power. Q reduces motion. Tab selects
-// the next wing tile. Space freezes the ship. A/D turn, W/S pitch, M toggles the demo pilot.
+// K changes skin, B toggles scenery, V changes the view and G cycles panel finishes.
+// T opens the schemes, 1 to 9 and 0 select one. F4 shows help. Q holds decorative motion.
+// Click a contact, wing tile, mode or power corner. Drag to split power. Tab selects a wingman.
+// A/D turn, W/S pitch, M toggles the demo pilot and Space pauses the simulation.
 //
-// "--skin classic|orbital|vector", "--background horizon|terrain|off", "--scheme 0" and "--glass squares"
-// choose the initial presentation.
-// "--pointer 0.5,0.5" holds the pointer there, from 0,0 top left to 1,1 bottom right, and clicks
-// once: what a screenshot needs to show a hover.
+// Where things are
+//   HudOptions parses --skin classic|orbital|vector, --background horizon|terrain|off,
+//   --scheme 0 and --finish rust. --pointer 0.5,0.5 holds the pointer at the centre and clicks once.
+//   ShipState runs the simulation. FlightProjection places targets and the pitch ladder.
+//   Hud and HudSkin lay out the widgets. HudCanvas submits their shapes and labels.
+//   HudPointer resolves the previous frame's hit before any instrument reads the ship.
+//   Effects/HudGlass colours the panels. FlightBackground draws the optional scenery separately.
 
 const float ViewHeight = 19f;
 
+var options = HudOptions.Parse(args);
 var ship = new ShipState();
-var skinIndex = SkinFromArguments(args);
+var skinIndex = options.SkinIndex;
 Hud[] layouts = [];
 FlightBackground? background = null;
 TextOverlay? overlay = null;
 var hideAfterMenu = false;
-var glassSettings = new ComputeFloat4();
+var panelSettings = new ComputeFloat4();
 CameraComponent? camera = null;
 var lastSize = Int2.Zero;
 var paused = false;
 var time = 0f;
 var shapeCount = 0;
-var themeIndex = SchemeFromArguments(args, HudSkin.All[skinIndex]);
-var glassPattern = GlassFromArguments(args);
-var heldPointer = PointerFromArguments(args);
+var finish = options.Finish;
+var heldPointer = options.Pointer;
 var heldPointerClicked = false;
 
 HudCanvas? canvas = null;
@@ -51,7 +53,7 @@ game.Run(new SceneSetup2D
     ClearColor = new Color(5, 7, 12),
     Camera = CameraSetup.Orthographic(orthographicSize: ViewHeight).WithController(),
     Ground = null,
-    WindowTitle = "Ship HUD   |   F4 Help   ·   K Skin   ·   V View   ·   B Background   ·   T Colour   ·   G Glass",
+    WindowTitle = "Ship HUD   |   F4 Help   |   K Skin   |   V View   |   B Background   |   T Colour   |   G Finish",
     Resizable = true,
     DpiAware = true,
 }, start: Start, update: Update);
@@ -59,18 +61,16 @@ game.Run(new SceneSetup2D
 void Start(Scene scene)
 {
     camera = scene.GetCamera();
-    var glass = new ComputeShaderClassColor { MixinReference = "HudGlass", CompositionNodes = { ["Settings"] = glassSettings } };
-    var shapes = game.AddShapeBatch(fill: glass);
+    var panels = new ComputeShaderClassColor { MixinReference = "HudGlass", CompositionNodes = { ["Settings"] = panelSettings } };
+    var shapes = game.AddShapeBatch(fill: panels);
 
     ship.Advance(0f, 0f, Vector2.Zero);
-    canvas = new HudCanvas(game, scene, shapes, HudTheme.All[themeIndex]);
+    canvas = new HudCanvas(game, scene, shapes, HudTheme.All[options.Scheme]);
 
-    var view = Option(args, "--background")?.ToLowerInvariant();
-    var skin = HudSkin.All[skinIndex];
     background = new FlightBackground(game)
     {
-        Enabled = view is null ? skin.Compact : view != "off",
-        Terrain = view is null or "off" ? skin.StartWithTerrain : view == "terrain",
+        Enabled = options.Scenery,
+        Terrain = options.Terrain,
     };
     layouts = [.. HudSkin.All.Select(skin => new Hud(ship, skin, background))];
     canvas.SetSkin(layouts[skinIndex].Skin);
@@ -80,7 +80,7 @@ void Start(Scene scene)
         Title = "Scheme",
         ToggleKey = Keys.T,
         TitleColor = Color.Yellow,
-        SelectedIndex = themeIndex,
+        SelectedIndex = options.Scheme,
         Items = [.. HudTheme.All.Index().Select(pair => new KeyMenuItem(SchemeKey(pair.Index), pair.Item.Name, () => canvas.Apply(pair.Item)))],
     };
 
@@ -100,7 +100,9 @@ void Update(Scene scene, GameTime gameTime)
 
     var buffer = game.GraphicsDevice.Presenter.BackBuffer;
     var size = new Int2(buffer.Width, buffer.Height);
-    if (size != lastSize && size.X > 0 && size.Y > 0)
+    if (size.X <= 0 || size.Y <= 0) return;
+
+    if (size != lastSize)
     {
         var fit = MathF.Max(ViewHeight, (Hud.Width + 1f) * size.Y / size.X);
         camera.OrthographicSize = fit;
@@ -139,7 +141,9 @@ void Update(Scene scene, GameTime gameTime)
     if (game.Input.IsKeyPressed(Keys.Q)) canvas.Quiet = !canvas.Quiet;
     if (game.Input.IsKeyPressed(Keys.Space)) paused = !paused;
     if (game.Input.IsKeyPressed(Keys.Tab)) ship.SelectedWing = (ship.SelectedWing + 1) % ship.Wing.Length;
-    if (game.Input.IsKeyPressed(Keys.G)) glassPattern = glassPattern == GlassPattern.Hexagons ? GlassPattern.Lines : glassPattern + 1;
+    if (game.Input.IsKeyPressed(Keys.G)) finish = HudOptions.Next(finish);
+
+    if (game.Input.IsKeyPressed(Keys.M)) ship.Flight.TogglePilot();
 
     if (!paused) time += elapsed;
 
@@ -151,12 +155,11 @@ void Update(Scene scene, GameTime gameTime)
     canvas.Begin(time, elapsed, pointer);
 
     var down = heldPointer is null && game.IsActive && game.Input.IsMouseButtonDown(MouseButton.Left);
-    canvas.HandlePointer(ship, clicked, down, clicked || down ? camera.ScreenToWorldPointOnXYPlane(pointer) : null);
+    var point = clicked || down ? camera.ScreenToWorldPointOnXYPlane(pointer) : (Vector2?)null;
+    ship.Apply(canvas.HandlePointer(clicked, down, point));
 
     if (!paused)
     {
-        if (game.Input.IsKeyPressed(Keys.M)) ship.Flight.TogglePilot();
-
         var yaw = (game.Input.IsKeyDown(Keys.D) ? 1f : 0f) - (game.Input.IsKeyDown(Keys.A) ? 1f : 0f);
         var pitch = (game.Input.IsKeyDown(Keys.W) ? 1f : 0f) - (game.Input.IsKeyDown(Keys.S) ? 1f : 0f);
         ship.Advance(time, elapsed, new Vector2(yaw, pitch));
@@ -164,8 +167,9 @@ void Update(Scene scene, GameTime gameTime)
 
     // Power and hover still ease while the simulation is frozen.
     ship.Power.Advance(elapsed);
-    glassSettings.Value = new Vector4(time, (float)glassPattern, canvas.Quiet ? 1f : 0f, 0f);
-    canvas.Glass = glassPattern;
+    var cut = canvas.Skin.Panels == PanelStyle.Chamfered ? HudPanel.Cut : HudPanel.InstrumentCut;
+    panelSettings.Value = new Vector4(canvas.DecorationTime, (float)finish, buffer.Height / camera.OrthographicSize, cut);
+    canvas.Finish = finish;
 
     layouts[skinIndex].Draw(canvas);
     canvas.End();
@@ -184,72 +188,19 @@ IReadOnlyList<TextElement> BuildOverlayLines() =>
     new("K", $"Skin: {canvas?.Skin.Name}", Color.Yellow),
     new("V", background?.Terrain == true ? "View: wireframe terrain" : "View: orbital horizon", Color.Yellow),
     new("B", background?.Enabled == true ? "Hide scenery" : "Show scenery", Color.Yellow),
-    new("G", $"Glass: {glassPattern}", Color.Yellow),
+    new("G", $"Panel finish: {finish}", Color.Yellow),
     new(["A", "D"], "Turn left / right", Color.Yellow),
     new(["W", "S"], "Pitch up / down", Color.Yellow),
     new("M", ship.Flight.Manual ? "Resume demo pilot" : "Hold attitude", Color.Yellow),
-    new("Q", canvas?.Quiet == true ? "Restore pulses and glass motion" : "Reduce decorative motion", Color.Yellow),
+    new("Q", canvas?.Quiet == true ? "Resume decorative motion" : "Hold decorative motion", Color.Yellow),
     new("Space", paused ? "Resume" : "Freeze the ship", Color.Yellow),
     new(""),
     new($"{shapeCount} HUD shapes in one draw, {canvas?.LabelCount ?? 0} labels", Color.LightGreen),
     new(background?.Enabled == true ? "Background: one extra draw" : "Background off", Color.LightGreen),
 ];
 
-static string? Option(string[] arguments, string name)
-{
-    var at = Array.IndexOf(arguments, name);
-
-    return at >= 0 && at + 1 < arguments.Length ? arguments[at + 1] : null;
-}
-
-static int SkinFromArguments(string[] arguments)
-{
-    var key = Option(arguments, "--skin") ?? HudSkin.Orbital.Key;
-
-    for (var i = 0; i < HudSkin.All.Count; i++)
-    {
-        if (string.Equals(HudSkin.All[i].Key, key, StringComparison.OrdinalIgnoreCase)) return i;
-    }
-
-    return 0;
-}
-
 // Schemes are listed in the order of their keys: 1 to 9, then 0
 static Keys SchemeKey(int index) => index < 9 ? Keys.D1 + index : Keys.D0;
-
-static int SchemeFromArguments(string[] args, HudSkin skin)
-{
-    var at = Array.IndexOf(args, "--scheme");
-
-    if (at < 0 || at + 1 >= args.Length || !int.TryParse(args[at + 1], out var key) || key is < 0 or > 9)
-    {
-        return skin.InitialScheme;
-    }
-
-    return key == 0 ? 9 : key - 1;
-}
-
-static GlassPattern GlassFromArguments(string[] args)
-{
-    var at = Array.IndexOf(args, "--glass");
-
-    return at >= 0 && at + 1 < args.Length && Enum.TryParse<GlassPattern>(args[at + 1], ignoreCase: true, out var pattern) && Enum.IsDefined(pattern) ? pattern : GlassPattern.Lines;
-}
-
-static Vector2? PointerFromArguments(string[] args)
-{
-    var at = Array.IndexOf(args, "--pointer");
-
-    if (at < 0 || at + 1 >= args.Length) return null;
-
-    var parts = args[at + 1].Split(',');
-
-    if (parts.Length != 2) return null;
-
-    var invariant = CultureInfo.InvariantCulture;
-
-    return float.TryParse(parts[0], invariant, out var x) && float.TryParse(parts[1], invariant, out var y) ? new Vector2(x, y) : null;
-}
 
 /*
 ---example-metadata
@@ -257,20 +208,21 @@ slug: hud
 title:
   en: Ship HUD
   cs: HUD lodi
-level: Intermediate
+level: Advanced
 category: Shapes
-complexity: 3
+complexity: 4
 order: 76
 description:
   en: |-
     Pilot a ship with three cockpit skins, Classic, Orbital Dawn and Vector Night. The radar, contacts table,
     sight and wireframe display follow one target, with range, relative bearing and closing speed.
     Click a contact to select it, press LOCK to acquire it or deploy a DECOY. Drag inside the power
-    triangle to change acquisition time, shield recovery and thrust. Its corners are presets.
+    triangle to change acquisition time, shield level and thrust. Its corners are presets.
     A/D turn, W/S pitch and M hands control back to the demo pilot. Space pauses and Tab cycles
-    wingmen. K changes skin, T then 1–9 or 0 selects a colour scheme and G cycles four glass patterns.
+    wingmen. K changes skin, T then 1 to 9 or 0 selects a colour scheme and G cycles five panel finishes.
+    Try the theme-coloured wear with `--finish rust`.
     Switch between a procedural horizon and wireframe terrain with V, hide the scenery with B or
-    reduce decorative motion with Q. F4 shows help. HUD shapes use one draw, scenery adds one
+    hold decorative motion with Q. F4 shows help. HUD shapes use one draw, scenery adds one
     when enabled and world text renders separately.
   cs: |-
     Stejné přístroje můžete ovládat ve třech vzhledech Classic, Orbital Dawn a Vector Night.
@@ -278,9 +230,10 @@ description:
     relativní azimut a rychlost přibližování. Kliknutím vyberte kontakt, tlačítkem LOCK jej zaměřte
     a tlačítkem DECOY vypusťte návnadu. Tažením v trojúhelníku rozdělíte energii mezi zbraně,
     štíty a motory. V rozích jsou předvolby. A/D mění kurz, W/S sklon, M vrací řízení autopilotovi.
-    Mezerník pozastaví simulaci a Tab přepíná členy letky. K mění vzhled, T a poté 1–9 nebo 0
-    volí barevné schéma a G střídá čtyři vzory skla. V přepíná mezi horizontem a drátěným terénem,
-    B skryje pozadí a Q omezí dekorativní animace. F4 zobrazí nápovědu. Tvary HUD se vykreslí
+    Mezerník pozastaví simulaci a Tab přepíná členy letky. K mění vzhled, T a poté 1 až 9 nebo 0
+    volí barevné schéma a G střídá pět povrchů panelů. Vzor rzi v barvě schématu zapnete
+    pomocí `--finish rust`. V přepíná mezi horizontem a drátěným terénem,
+    B skryje pozadí a Q pozastaví dekorativní animace. F4 zobrazí nápovědu. Tvary HUD se vykreslí
     jedním voláním, zapnuté pozadí přidá další a text se vykresluje samostatně.
 concepts:
   - Splitting a HUD into one widget per file, each drawing inside the rectangle it is given
@@ -289,7 +242,7 @@ concepts:
   - Hover and click through ShapeBatch picking - tag a shape, ask the batch what is under the pointer
   - Invisible tagged discs as hit areas for small things
   - A shader class as the batch's fill source, sampled only by the shapes drawn as textured
-  - Four glass patterns selected by shader composition and an optional procedural background pass
+  - Five panel finishes tinted by the active scheme and an optional procedural background pass
   - An angular sector gradient for the radar sweep
   - Projecting contacts into the pilot's view and steering in place
   - Picking the previous frame before updating a single simulation for all three skins

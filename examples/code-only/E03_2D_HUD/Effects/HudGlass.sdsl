@@ -1,17 +1,8 @@
 namespace E03_2D_HUD
 {
-    // The glass of a panel, computed per pixel, in four patterns. All are fixed to the screen,
-    // brighter at the top of the panel and have a band of light that travels down it.
-    //
-    //   0  Lines    two dark pixel rows in every four
-    //   1  Squares  five-pixel squares, each at one of five opacities picked by a hash of its cell
-    //   2  Dots     soft points on a seven-pixel lattice
-    //   3  Hexagons thin honeycomb outlines
-    //
-    // The result multiplies the fill colour, alpha included. The texture coordinate runs 0 to 1
-    // across the shape's bounding box. Settings is a node composed in from C#: x is the clock and y
-    // the pattern. A nonzero z suppresses the moving band. The clock comes this way because the engine's Global.Time is written by the mesh
-    // renderer and never reaches a shape batch's effect.
+    // Lines, squares, dots, hexagons and rust all modulate the alpha of the scheme's colour.
+    // Settings holds the decoration clock, finish index, pixels per world unit and corner cut.
+    // The clock comes from the host because Global.Time is not set for a shape batch.
     shader HudGlass : ComputeColor, Texturing, ShaderBaseStream
     {
         compose ComputeColor Settings;
@@ -53,22 +44,58 @@ namespace E03_2D_HUD
             return smoothstep(0.44, 0.5, edge);
         }
 
+        float Hash(float2 cell)
+        {
+            float3 p = frac(cell.xyx * float3(0.11369, 0.13787, 0.10973));
+            p += dot(p, p.yzx + 19.19);
+            return frac((p.x + p.y) * p.z);
+        }
+
+        float Noise(float2 position)
+        {
+            float2 cell = floor(position);
+            float2 f = frac(position);
+            float2 t = f * f * (3.0 - 2.0 * f);
+            float a = lerp(Hash(cell), Hash(cell + float2(1, 0)), t.x);
+            float b = lerp(Hash(cell + float2(0, 1)), Hash(cell + float2(1, 1)), t.x);
+            return lerp(a, b, t.y);
+        }
+
+        float Rust(float2 pixel, float2 uv, float scale, float cut)
+        {
+            // Match the chamfered edge in world units so the wear keeps its width on resize.
+            float2 edge = min(uv, 1.0 - uv) / max(fwidth(uv) * scale, 0.0001);
+            float diagonal = (edge.x + edge.y - cut) * 0.7071;
+            float distanceToEdge = min(min(edge.x, edge.y), diagonal);
+            float wear = exp(-max(0.0, distanceToEdge) * 4.8);
+
+            // Large islands, broken edges and fine pits. Keep the centre clear for labels.
+            float2 p = pixel / scale;
+            float grain = Hash(floor(pixel));
+            float islands = 0.48 * Noise(p * 1.9) + 0.27 * Noise(p * 5.2) + 0.15 * Noise(p * 15.0) + 0.1 * grain;
+            float mask = smoothstep(0.62, 0.76, islands + 0.34 * wear);
+            return 0.08 + 0.12 * islands + mask * (0.25 + 0.56 * grain) * (0.45 + 0.55 * wear);
+        }
+
         override float4 Compute()
         {
             float4 settings = Settings.Compute();
             float2 uv = streams.TexCoord;
             float2 pixel = streams.ShadingPosition.xy;
 
-            float pattern = settings.y < 0.5 ? Lines(pixel) : Squares(pixel);
-            if (settings.y > 1.5) pattern = settings.y < 2.5 ? Dots(pixel) : Hexagons(pixel);
+            float pattern;
+            if (settings.y < 0.5) pattern = Lines(pixel);
+            else if (settings.y < 1.5) pattern = Squares(pixel);
+            else if (settings.y < 2.5) pattern = Dots(pixel);
+            else if (settings.y < 3.5) pattern = Hexagons(pixel);
+            else pattern = Rust(pixel, uv, settings.z, settings.w);
 
-            float sheen = lerp(1.0, 0.35, uv.y);
+            float sheen = lerp(1.0, settings.y > 3.5 ? 0.8 : 0.35, uv.y);
 
-            // The band crosses the panel once every eight seconds
+            // The band crosses the panel once every eight seconds.
             float band = 1.0 - smoothstep(0.0, 0.12, abs(uv.y - frac(settings.x * 0.125) * 1.4 + 0.2));
-
-            band *= 1.0 - settings.z;
-            return float4(1.0, 1.0, 1.0, saturate(pattern * sheen + (settings.y > 1.5 ? 0.1 : 0.6) * band));
+            float strength = settings.y > 1.5 ? 0.1 : 0.6;
+            return float4(1.0, 1.0, 1.0, saturate(pattern * sheen + strength * band));
         }
     };
 }
