@@ -63,7 +63,7 @@ public sealed class FrameLights
         var colour = theme.For(HudRole.Frame);
 
         // Each light breathes out of step with its neighbours: the phase comes from where it is
-        var breath = 0.75f + 0.25f * MathF.Sin(canvas.Time * 1.3f + position.X * 2f + position.Y * 3f);
+        var breath = 0.75f + 0.25f * MathF.Sin(canvas.DecorationTime * 1.3f + position.X * 2f + position.Y * 3f);
         var fade = 1f - 0.6f * step / Longest;
 
         canvas.Style(new HudStyle(0f, 0.9f, colour) { Glow = 3f, GlowColour = theme.Glow, Opacity = breath * fade, Additive = true });

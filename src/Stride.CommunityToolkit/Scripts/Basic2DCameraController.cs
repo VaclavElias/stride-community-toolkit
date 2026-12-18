@@ -462,7 +462,8 @@ public class Basic2DCameraController : SyncScript
         // Multiplicative, so every notch changes the visible area by the same fraction whether the
         // camera is zoomed far in or far out. Subtracting a constant is a nudge at size 100 and a wall
         // at size 1.
-        var oldSize = _targetOrthographicSize;
+        // A host can fit the view on resize. Without smoothing the live size is authoritative.
+        var oldSize = EnableSmoothing ? _targetOrthographicSize : camera.OrthographicSize;
         var newSize = CameraMath.StepZoom(oldSize, zoomDelta, ZoomStep, MinOrthographicSize, MaxOrthographicSize);
 
         _targetOrthographicSize = newSize;

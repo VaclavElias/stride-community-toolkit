@@ -1,14 +1,16 @@
 namespace E03_2D_HUD
 {
-    // The glass of a panel, computed per pixel, in one of two patterns. Both are fixed to the screen,
-    // both are brighter at the top of the panel and both have a band of light that travels down it.
+    // The glass of a panel, computed per pixel, in four patterns. All are fixed to the screen,
+    // brighter at the top of the panel and have a band of light that travels down it.
     //
     //   0  Lines    two dark pixel rows in every four
     //   1  Squares  five-pixel squares, each at one of five opacities picked by a hash of its cell
+    //   2  Dots     soft points on a seven-pixel lattice
+    //   3  Hexagons thin honeycomb outlines
     //
     // The result multiplies the fill colour, alpha included. The texture coordinate runs 0 to 1
     // across the shape's bounding box. Settings is a node composed in from C#: x is the clock and y
-    // the pattern. The clock comes this way because the engine's Global.Time is written by the mesh
+    // the pattern. A nonzero z suppresses the moving band. The clock comes this way because the engine's Global.Time is written by the mesh
     // renderer and never reaches a shape batch's effect.
     shader HudGlass : ComputeColor, Texturing, ShaderBaseStream
     {
@@ -32,6 +34,25 @@ namespace E03_2D_HUD
             return lerp(0.12, 1.0, level) * inside.x * inside.y;
         }
 
+        float Dots(float2 pixel)
+        {
+            float2 cell = frac(pixel / 7.0) - 0.5;
+            return 1.0 - smoothstep(0.07, 0.21, length(cell));
+        }
+
+        float Hexagons(float2 pixel)
+        {
+            // The nearest of two staggered lattices gives the cell centre.
+            float2 pitch = float2(1.73205, 1.0);
+            float2 coord = pixel / (pitch * 17.0);
+            float2 a = (frac(coord) - 0.5) * pitch;
+            float2 b = (frac(coord + 0.5) - 0.5) * pitch;
+            float2 cell = abs(dot(a, a) < dot(b, b) ? a : b);
+            float edge = max(cell.y, dot(cell, float2(0.866025, 0.5)));
+
+            return smoothstep(0.44, 0.5, edge);
+        }
+
         override float4 Compute()
         {
             float4 settings = Settings.Compute();
@@ -39,12 +60,15 @@ namespace E03_2D_HUD
             float2 pixel = streams.ShadingPosition.xy;
 
             float pattern = settings.y < 0.5 ? Lines(pixel) : Squares(pixel);
+            if (settings.y > 1.5) pattern = settings.y < 2.5 ? Dots(pixel) : Hexagons(pixel);
+
             float sheen = lerp(1.0, 0.35, uv.y);
 
             // The band crosses the panel once every eight seconds
             float band = 1.0 - smoothstep(0.0, 0.12, abs(uv.y - frac(settings.x * 0.125) * 1.4 + 0.2));
 
-            return float4(1.0, 1.0, 1.0, saturate(pattern * sheen + 0.6 * band));
+            band *= 1.0 - settings.z;
+            return float4(1.0, 1.0, 1.0, saturate(pattern * sheen + (settings.y > 1.5 ? 0.1 : 0.6) * band));
         }
     };
 }

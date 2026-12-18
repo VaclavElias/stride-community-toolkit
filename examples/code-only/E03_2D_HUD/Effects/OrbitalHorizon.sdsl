@@ -1,0 +1,86 @@
+namespace E03_2D_HUD
+{
+    // A synthetic planet limb, viewed through a perspective window. View holds yaw, pitch
+    // (radians), window aspect and view span. All light is evaluated in linear colour.
+    shader OrbitalHorizon : ComputeColor, Texturing, ShaderBaseStream
+    {
+        compose ComputeColor View;
+
+        float HashCell(float2 cell)
+        {
+            float3 value = frac(float3(cell.x, cell.y, cell.x) * float3(0.1031, 0.1030, 0.0973));
+            value += dot(value, value.yzx + 33.33);
+            return frac((value.x + value.y) * value.z);
+        }
+
+        float Noise2D(float2 coord)
+        {
+            float2 cell = floor(coord);
+            float2 f = frac(coord);
+            float2 t = f * f * (3.0 - 2.0 * f);
+            float a = lerp(HashCell(cell), HashCell(cell + float2(1, 0)), t.x);
+            float b = lerp(HashCell(cell + float2(0, 1)), HashCell(cell + float2(1, 1)), t.x);
+
+            return lerp(a, b, t.y);
+        }
+
+        float Stars(float2 coord)
+        {
+            float2 cell = floor(coord);
+            float brightness = HashCell(cell);
+            float2 offset = float2(HashCell(cell + 2.0), HashCell(cell - 3.0));
+            float2 delta = frac(coord) - (0.2 + 0.6 * offset);
+            float power = saturate((brightness - 0.76) * 4.16667);
+            float falloff = dot(delta, delta);
+
+            return power * power * (0.85 * exp(-650.0 * falloff) + 0.038 * exp(-65.0 * falloff));
+        }
+
+        override float4 Compute()
+        {
+            float4 view = View.Compute();
+            float2 uv = streams.TexCoord;
+            float2 coord = (uv - 0.5) * float2(view.z, -1.0) * view.w;
+            float up = coord.y * cos(view.y) + sin(view.y);
+            float forward = cos(view.y) - coord.y * sin(view.y);
+            float3 ray = normalize(float3(coord.x, up, forward));
+            float azimuth = view.x + atan2(ray.x, ray.z);
+            float elevation = asin(clamp(ray.y, -1.0, 1.0));
+            // Use a whole number of cells per revolution to keep the sky continuous at north.
+            float2 sky = float2(frac(azimuth / 6.2831853), elevation);
+            float distanceToRim = elevation + 0.06 + 0.25 * ray.x * ray.x;
+            float daylight = cos(azimuth - 2.4);
+            float sunOffset = sin(azimuth - 2.4);
+            float nearSun = pow(saturate(daylight), 15.0);
+            float above = max(0.0, distanceToRim);
+            float below = max(0.0, -distanceToRim);
+
+            // The atmosphere has a thin white scattering layer and a much wider blue halo.
+            float3 colour = float3(0.0009, 0.0022, 0.005);
+            float3 air = float3(0.027, 0.18, 0.62) * exp(-above * 32.0)
+                       + float3(0.06, 0.56, 1.0) * exp(-above * 112.0)
+                       + float3(0.005, 0.022, 0.082) * exp(-above * 7.5);
+            float star = Stars(sky * float2(214.0, 34.0)) + 0.25 * Stars(sky * float2(396.0, 63.0));
+            colour += (air * (0.72 + 0.45 * nearSun) + star * float3(0.58, 0.8, 1.0)) * exp(-below * 290.0);
+
+            // Compressed cloud bands on the night side, fading quickly below the limb.
+            float2 ground = float2(sin(azimuth), cos(azimuth)) * (13.0 + sqrt(below + 0.001) * 38.0);
+            float clouds = Noise2D(ground) * 0.55 + Noise2D(ground * 3.1) * 0.3 + Noise2D(ground * 9.2) * 0.15;
+            float ridges = smoothstep(0.4, 0.74, clouds);
+            colour += float3(0.028, 0.115, 0.25) * (0.09 + ridges) * (1.0 + 2.0 * nearSun)
+                    * exp(-below * 17.0) * smoothstep(0.0, 0.004, below);
+            colour += float3(0.39, 0.88, 1.0) * exp(-abs(distanceToRim) * 275.0);
+
+            // A warm sunrise on one longitude, with a narrow horizontal flare.
+            float sunDistance = length(float2(sunOffset, distanceToRim - 0.006));
+            float light = 3.0 * exp(-sunDistance * 81.0) + 0.39 * exp(-sunDistance * 19.0);
+            light += 0.3 * exp(-abs(sunOffset) * 5.0 - abs(distanceToRim - 0.006) * 450.0);
+            colour += nearSun * float3(1.0, 0.62, 0.34) * light;
+
+            float2 margin = min(uv, 1.0 - uv);
+            float fade = smoothstep(0.0, 0.14, margin.x) * smoothstep(0.0, 0.12, margin.y);
+
+            return float4(colour, fade);
+        }
+    };
+}

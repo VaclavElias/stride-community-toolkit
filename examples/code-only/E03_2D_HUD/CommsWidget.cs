@@ -40,20 +40,38 @@ public sealed class CommsWidget : HudWidget
     public override void Draw(HudCanvas canvas, HudRect bounds)
     {
         var content = canvas.Panel(bounds, Name, "PROX COMMS", "CH 04");
-        var lines = (int)(content.Height / Pitch);
+        var pitch = !canvas.Skin.Compact ? Pitch : 0.58f;
+        var lines = (int)(content.Height / pitch);
+        if (_ship.Report is { } report)
+        {
+            lines--;
+            canvas.Text(new(Name, "report"), report.Speaker, new Vector2(content.Left, content.Bottom + pitch / 2f), HudText.Caption.Left, HudTheme.Caution);
+            canvas.Text(new(Name, "event"), report.Text, new Vector2(content.Left + SpeakerColumn, content.Bottom + pitch / 2f), HudText.Body, canvas.Theme.Text);
+        }
+
         var first = (int)_ship.CommsPosition;
         var wait = _ship.CommsPosition - first;
-        var slide = Easing.SmoothStep(MathUtil.Clamp((wait - (1f - SlideShare)) / SlideShare, 0f, 1f));
+        var slide = _ship.Report is not null ? 0f : Easing.SmoothStep(MathUtil.Clamp((wait - (1f - SlideShare)) / SlideShare, 0f, 1f));
 
         // One line more than fits: the incoming one, under the last
         for (var i = 0; i <= lines; i++)
         {
             var line = _ship.Comms[(first + i) % _ship.Comms.Length];
-            var y = content.Top - (i + 0.5f - slide) * Pitch;
+            var y = content.Top - (i + 0.5f - slide) * pitch;
 
             // Older lines are dimmer, the top one fades out and the incoming one fades in
-            var brightness = 0.55f + 0.45f * (i - slide) / lines;
+            var contact = _ship.FindContact(line.Speaker);
+            var linked = contact >= 0 && canvas.HoversContact(contact);
+            var brightness = linked ? 1f : 0.72f + 0.28f * (i - slide) / lines;
             var alpha = i == 0 ? brightness * (1f - slide) : i == lines ? slide : brightness;
+
+            if (contact >= 0 && alpha > 0.5f)
+            {
+                canvas.Style(0f, linked ? 0.12f : 0f, canvas.Theme.Text);
+                canvas.Tag(new HudId(Name, "speaker", contact));
+                canvas.Box(new Vector2(content.Center.X, y), new Vector2(content.Width, pitch), canvas.Theme.Text);
+                canvas.Untag();
+            }
 
             canvas.Text(new(Name, "speaker", i), line.Speaker, new Vector2(content.Left, y), HudText.Caption.Left, SpeakerColour(line).WithAlpha(alpha));
             canvas.Text(new(Name, "message", i), line.Text, new Vector2(content.Left + SpeakerColumn, y), HudText.Body, MessageColour(canvas.Theme, line).WithAlpha(alpha));

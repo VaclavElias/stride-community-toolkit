@@ -55,7 +55,9 @@ public sealed class HeadingTapeWidget(ShipState ship) : HudWidget
 
         canvas.Style(HudCanvas.Thin, 0.9f, theme.Ground);
         canvas.ChamferedPanel(readout, new Vector2(1.6f, 0.6f), 0.12f, colour);
-        canvas.Text(new(Name, "value"), $"{Wrap(heading):000}", readout, HudText.Figure, theme.Text, theme.GlowFor(HudRole.Navigation));
+        canvas.Text(new(Name, "value"), $"{Wrap(MathF.Round(heading)):000}", readout, HudText.Figure, theme.Text, theme.GlowFor(HudRole.Navigation));
+
+        if (canvas.Skin.Compact) return;
 
         // What the autopilot holds, either side of the heading
         DrawTag(canvas, "track", "TRK", readout - new Vector2(4.4f, 0f), colour);

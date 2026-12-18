@@ -40,16 +40,28 @@ public sealed class FillGradient
     /// </summary>
     public Vector2 Direction { get; set; } = Vector2.UnitY;
 
-    /// <summary>Sets the gradient at once.</summary>
+    /// <summary>
+    /// When true, sectors and arcs with a width interpolate from the requested start along the signed
+    /// sweep. A full turn ends at the start seam. Annuli start on +X and run counter-clockwise.
+    /// Other shapes still use <see cref="Direction"/>. Defaults to false.
+    /// </summary>
+    public bool Angular { get; set; }
+
+    /// <summary>Sets a linear gradient.</summary>
     /// <param name="color">The colour the fill runs to.</param>
     /// <param name="direction">The direction it runs in; <c>null</c> keeps the current one.</param>
     public void Set(Color color, Vector2? direction = null)
     {
         Color = color;
+        Angular = false;
 
         if (direction is { } d) Direction = d;
     }
 
-    /// <summary>Back to a flat fill. The direction is kept.</summary>
-    public void Clear() => Color = null;
+    /// <summary>Back to a flat fill. Resets angular mode and keeps the linear direction.</summary>
+    public void Clear()
+    {
+        Color = null;
+        Angular = false;
+    }
 }

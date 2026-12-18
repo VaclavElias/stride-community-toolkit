@@ -1,0 +1,84 @@
+namespace E03_2D_HUD
+{
+    // A polar height field seen from a fixed observer. Project one ring of the mesh at a
+    // time, nearest first. The first ring above a ray hides the more distant terrain.
+    shader WireTerrain : ComputeColor, Texturing, ShaderBaseStream
+    {
+        compose ComputeColor View;
+
+        // One sample per vertex. Both the profile and the mesh repeat after a full turn.
+        float Ridge(float column, float row)
+        {
+            float angle = column * (6.2831853 / 144.0);
+            float valley = 1.0 - smoothstep(0.83, 0.998, cos(angle - 2.95));
+            float crest = 0.24 + 0.12 * sin(angle * 9.0 + 0.42 * row)
+                               + 0.068 * cos(angle * 19.0 - row * 0.67)
+                               + 0.052 * sin(angle * 44.0 + row * 1.8);
+            float slope = smoothstep(0.0, 7.0, row) * (1.0 - smoothstep(8.0, 15.0, row));
+
+            return -0.19 + 0.013 * row + slope * (0.012 + valley * crest);
+        }
+
+        override float4 Compute()
+        {
+            float4 view = View.Compute();
+            float2 uv = streams.TexCoord;
+            float2 coord = (uv - 0.5) * float2(view.z, -1.0) * view.w;
+            float up = coord.y * cos(view.y) + sin(view.y);
+            float forward = cos(view.y) - coord.y * sin(view.y);
+            float3 ray = normalize(float3(coord.x, up, forward));
+            float angle = view.x + atan2(ray.x, ray.z);
+            float elevation = asin(clamp(ray.y, -1.0, 1.0));
+            float column = angle * (144.0 / 6.2831853);
+            float start = floor(column);
+            float across = frac(column);
+            float vertical = max(fwidth(elevation), 0.0001);
+            float horizontal = max(fwidth(column), 0.0001);
+            float strength = 0.0;
+
+            // A square grid on the valley floor. Its axes stay fixed while the pilot turns.
+            float2 ground = float2(sin(angle - 2.95), cos(angle - 2.95)) * length(ray.xz) / max(0.03, -ray.y);
+            float2 grid = ground * 2.2;
+            float2 width = max(fwidth(grid), 0.0001);
+            float2 dist = abs(frac(grid + 0.5) - 0.5) / width;
+            float2 lines = (1.0 - smoothstep(0.0, 1.15, dist)) * (1.0 - smoothstep(0.15, 0.6, width));
+
+            if (elevation < -0.19)
+            {
+                strength = max(lines.x, lines.y) * 0.63 * smoothstep(0.12, 0.6, -ray.y);
+            }
+            else if (elevation < 0.55)
+            {
+                float previous = -0.19;
+                for (int row = 1; row <= 15; ++row)
+                {
+                    float leftHeight = Ridge(start, row);
+                    float rightHeight = Ridge(start + 1.0, row);
+                    float current = lerp(leftHeight, rightHeight, across);
+
+                    if (current >= elevation)
+                    {
+                        float slopeWidth = vertical + abs(rightHeight - leftHeight) * horizontal;
+                        float ridge = (current - elevation) / slopeWidth;
+                        float baseDistance = (elevation - previous) / slopeWidth;
+                        float rib = min(across, 1.0 - across) / horizontal;
+                        float stroke = min(min(ridge, baseDistance), rib);
+                        float light = 1.0 - smoothstep(0.0, 1.05, stroke);
+                        strength = (0.026 + light * 0.42) * (1.0 - row * 0.045);
+                        break;
+                    }
+
+                    previous = current;
+                }
+            }
+
+            float2 margin = min(uv, 1.0 - uv);
+            float fade = smoothstep(0.0, 0.12, margin.x) * smoothstep(0.0, 0.2, margin.y);
+            // Dim the grid behind the pitch scale.
+            strength *= 0.36 + 0.64 * smoothstep(0.05, 0.32, abs(uv.x - 0.5));
+            float glow = 0.036 * exp(-abs(elevation) * 10.0);
+
+            return float4(float3(1.0, 1.0, 1.0) * (strength + glow), fade);
+        }
+    };
+}

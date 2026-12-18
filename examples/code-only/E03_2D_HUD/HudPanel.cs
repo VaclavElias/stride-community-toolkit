@@ -10,6 +10,12 @@ public enum GlassPattern
 
     /// <summary>Five-pixel squares, each at one of five opacities.</summary>
     Squares,
+
+    /// <summary>A field of fine dots.</summary>
+    Dots,
+
+    /// <summary>A hexagonal mesh.</summary>
+    Hexagons,
 }
 
 /// <summary>
@@ -41,6 +47,8 @@ public static class HudPanel
         var accent = theme.For(HudRole.Frame);
         var hover = canvas.Animate(new(name, "hover"), canvas.HoversPanel(name) ? 1f : 0f);
 
+        if (canvas.Skin.Panels != PanelStyle.Chamfered) return InstrumentPanel(canvas, bounds, name, title, detail, accent, hover);
+
         // The body, tagged so the pointer finds the panel
         canvas.Style(new HudStyle(HudCanvas.Thin + 0.6f * hover, 0.62f, theme.Ground) { Glow = 3f * hover, GlowColour = theme.Glow, Additive = true });
         canvas.Tag(name);
@@ -49,7 +57,7 @@ public static class HudPanel
 
         // The glass over it: the batch's fill source, tinted by the accent. Squares cover less of
         // the panel than lines, so they are drawn stronger.
-        canvas.Style(new HudStyle(0f, canvas.Glass == GlassPattern.Squares ? 0.3f : 0.16f, accent) { Textured = true });
+        canvas.Style(new HudStyle(0f, canvas.Glass switch { GlassPattern.Squares => 0.16f, GlassPattern.Lines => 0.115f, _ => 0.05f }, accent) { Textured = true });
         canvas.ChamferedPanel(bounds.Center, bounds.Size - new Vector2(0.08f), Cut, accent);
 
         if (title is null) return bounds.Inset(Margin);
@@ -79,5 +87,63 @@ public static class HudPanel
         }
 
         return bounds.DropTop(Header).Inset(Margin, Margin * 0.6f);
+    }
+
+    private static HudRect InstrumentPanel(HudCanvas canvas, HudRect bounds, string name, string? title, string? detail, Color accent, float hover)
+    {
+        var theme = canvas.Theme;
+        const float Inset = 0.24f;
+        const float Strip = 0.69f;
+        var vector = canvas.Skin.Panels == PanelStyle.Open;
+
+        canvas.Style(new HudStyle(vector ? 0f : 1f, vector ? 0.21f : 0.42f, theme.Ground) { Glow = 3f * hover, GlowColour = accent });
+        canvas.Tag(name);
+        canvas.ChamferedPanel(bounds.Center, bounds.Size, 0.32f, accent.WithAlpha(0.48f + 0.48f * hover));
+        canvas.Untag();
+
+        canvas.Style(new HudStyle(0f, canvas.Glass switch
+        {
+            GlassPattern.Lines => 0.023f,
+            GlassPattern.Squares => 0.045f,
+            GlassPattern.Dots => 0.043f,
+            _ => 0.018f,
+        }, accent) { Textured = true });
+        canvas.ChamferedPanel(bounds.Center, bounds.Size - new Vector2(0.04f), 0.3f, accent);
+        if (vector) return DrawVectorHeader(canvas, bounds, name, title, detail, accent);
+
+        canvas.Style(new HudStyle(1f, 0f) { Glow = 3f, GlowColour = theme.Glow, Additive = true });
+        canvas.Line(bounds.At(0.07f, 1f), bounds.At(0.22f, 1f), 1.6f, accent);
+        canvas.Line(bounds.At(0.8f, 0f), bounds.At(0.93f, 0f), 1f, accent.WithAlpha(0.7f));
+
+        if (title is null) return bounds.Inset(Inset);
+
+        var header = bounds.TakeTop(Strip);
+        var tab = MathF.Max(2.55f, title.Length * 0.24f + 0.8f);
+        canvas.Style(1f, 0f);
+        ReadOnlySpan<Vector2> rule = [header.At(0f, 0f), new(header.Left + tab, header.Bottom), new(header.Left + tab + Strip, header.Top)];
+        canvas.Shapes.DrawPixelPolyline(rule, 1f, accent.WithAlpha(0.75f));
+        canvas.Line(rule[1], header.At(1f, 0f), 1f, theme.Dim(HudRole.Frame));
+        canvas.Text(new(name, "title"), title, new Vector2(header.Left + 0.36f, header.Center.Y), HudText.Title, theme.Text);
+        if (detail is not null)
+        {
+            canvas.Text(new(name, "detail"), detail, new Vector2(header.Right - 0.3f, header.Center.Y), HudText.Small.Right, accent);
+        }
+
+        return bounds.DropTop(Strip).Inset(Inset, 0.16f);
+    }
+
+    private static HudRect DrawVectorHeader(HudCanvas canvas, HudRect bounds, string name, string? title, string? detail, Color accent)
+    {
+        canvas.Style(1f, 0f);
+        canvas.Line(bounds.At(0f, 1f), bounds.At(1f, 1f), 1f, accent.WithAlpha(0.64f));
+        canvas.Bracket(bounds.At(0f, 1f), new Vector2(-0.33f, 0.33f), 2f, accent);
+        canvas.Bracket(bounds.At(1f, 0f), new Vector2(0.33f, -0.33f), 2f, accent);
+        if (title is null) return bounds.Inset(0.24f);
+
+        var line = bounds.TakeTop(0.69f).Inset(0.24f, 0f);
+        canvas.Text(new(name, "title"), title, line.At(0f, 0.5f), HudText.Title, canvas.Theme.Text);
+        if (detail is not null) canvas.Text(new(name, "detail"), detail, line.At(1f, 0.5f), HudText.Small.Right, accent);
+        canvas.Line(line.At(0f, 0f), line.At(1f, 0f), 1f, canvas.Theme.Dim(HudRole.Frame));
+        return bounds.DropTop(0.69f).Inset(0.24f, 0.16f);
     }
 }

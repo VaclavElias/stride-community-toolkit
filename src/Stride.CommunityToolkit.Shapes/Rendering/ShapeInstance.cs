@@ -77,7 +77,8 @@ internal readonly struct ShapeInstance
         PointOffset = run.Offset;
         Count = run.Count;
         Radius = radius;
-        Flags = (int)(slice.Flags | (style.Gradient.Enabled ? ShapeFlags.Gradient : 0) | (style.Glow.Additive ? ShapeFlags.AdditiveGlow : 0) | (style.Textured ? ShapeFlags.Textured : 0) | (style.Screen ? ShapeFlags.Screen : 0));
+        Flags = (int)(slice.Flags | (style.Gradient.Enabled ? ShapeFlags.Gradient : 0)
+            | (style.Gradient.Angular ? ShapeFlags.AngularGradient : 0) | (style.Glow.Additive ? ShapeFlags.AdditiveGlow : 0) | (style.Textured ? ShapeFlags.Textured : 0) | (style.Screen ? ShapeFlags.Screen : 0));
         Color = style.Color;
         FillColor = style.FillColor;
         GlowColor = style.Glow.Color;
@@ -129,7 +130,7 @@ internal readonly struct ShapeInstance
     [StructLayout(LayoutKind.Sequential)]
     private readonly struct GradientData(Vector2 direction, float opacity, float depthFade)
     {
-        /// <summary>The direction the gradient runs in, in the plane's local axes.</summary>
+        /// <summary>Local direction for a linear gradient, or the start and signed sweep in radians.</summary>
         public readonly Vector2 Direction = direction;
 
         /// <summary>A multiplier on every alpha the shape produces.</summary>

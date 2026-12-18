@@ -20,7 +20,7 @@ public sealed class TraceWidget : HudWidget
     public override void Draw(HudCanvas canvas, HudRect bounds)
     {
         var theme = canvas.Theme;
-        var content = canvas.Panel(bounds, Name);
+        var content = !canvas.Skin.Compact ? canvas.Panel(bounds, Name) : bounds;
         var plot = new HudRect(content.Left, content.Bottom, content.Width, content.Height - 0.3f);
 
         canvas.Text(new(Name, "caption"), "PMT", new Vector2(content.Left, content.Top - 0.08f), HudText.Caption.Left, theme.For(HudRole.Frame));
@@ -42,6 +42,11 @@ public sealed class TraceWidget : HudWidget
 
         canvas.Style(new HudStyle(HudCanvas.Thin, 0f) { Glow = 4f, GlowColour = theme.Glow, Additive = true });
         canvas.Shapes.DrawPixelPolyline(points[..count], HudCanvas.Thin, theme.Text);
+
+        if (!canvas.Skin.Compact) return;
+
+        canvas.Style(new HudStyle(0f, 1f, theme.Text) { Glow = 4f, GlowColour = theme.Glow });
+        canvas.Shapes.DrawSolidCircle(points[count - 1], 0.048f, theme.Text);
     }
 
     /// <summary>

@@ -473,7 +473,9 @@ void DrawOrnaments(Vector3 center, Theme theme)
         1f,
         theme.Accent.WithAlpha(110));
 
-    // A gauge sweep, three quarters of a turn, in the accent colour
+    // The gradient follows the gauge through three quarters of a turn.
+    shapes.Gradient.Color = theme.Accent.WithAlpha(30);
+    shapes.Gradient.Angular = true;
     shapes.DrawArc(
         new Vector2(center.X + PanelWidth / 2f - 0.5f, center.Y - PanelHeight / 2f + 0.5f),
         0.28f,
@@ -481,6 +483,7 @@ void DrawOrnaments(Vector3 center, Theme theme)
         MathUtil.Pi * 1.5f,
         theme.Accent,
         0.05f);
+    shapes.Gradient.Clear();
 }
 
 /// <summary>

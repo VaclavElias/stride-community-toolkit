@@ -552,7 +552,7 @@ Prefer a list? Each level has its own page, linked from the table of contents.
             <div class="card-body">
                 <h3 class="card-title h6"><a class="stretched-link text-decoration-none text-body" href="hud.md">Ship HUD</a></h3>
                 <p><span class="badge text-bg-secondary">Shapes</span></p>
-                <p class="card-text">A cockpit HUD composed from the toolkit's shapes and world text, with one widget per file.</p>
+                <p class="card-text">Pilot a ship with three cockpit skins, Classic, Orbital Dawn and Vector Night.</p>
             </div>
         </div>
     </div>

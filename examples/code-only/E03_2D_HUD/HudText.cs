@@ -12,7 +12,7 @@ public enum HudFont
 
 /// <summary>
 /// How a piece of text is set: font, the height of one line in world units, the anchor and the
-/// glow. A label takes its style the first time it is drawn.
+/// glow. A label can change style when the skin changes.
 /// </summary>
 public readonly record struct HudText(HudFont Font, float Height, Anchor Anchor = Anchor.MiddleCenter, float Glow = 0f)
 {

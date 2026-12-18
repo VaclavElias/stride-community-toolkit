@@ -26,10 +26,11 @@
     </ItemGroup>
     <ItemGroup>
         <!--
-            Cube Collapse keeps its rules in plain, scene-free classes precisely so they can be
+            The HUD and Cube Collapse keep their rules in plain, scene-free classes so they can be
             tested here. Referencing an example project from tests is unusual, and is done because the
             alternative is game logic with no coverage at all.
         -->
+        <ProjectReference Include="..\..\examples\code-only\E03_2D_HUD\E03_2D_HUD.csproj" />
         <ProjectReference Include="..\..\examples\code-only\E20_3D_CubeCollapse\E20_3D_CubeCollapse.csproj" />
     </ItemGroup>
     <ItemGroup>

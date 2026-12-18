@@ -42,10 +42,9 @@ public sealed class ContactsWidget(ShipState ship) : HudWidget
         var id = new HudId(Name, Index: index);
         var highlight = contact.Hostile ? HudTheme.Warning : theme.For(HudRole.Commanded);
 
-        if (canvas.Clicks(id)) ship.TargetIndex = index;
-
-        var selected = canvas.Animate(new(Name, "selected", index), index == ship.TargetIndex ? 1f : 0f);
-        var hover = canvas.Animate(new(Name, "hover", index), canvas.Hovers(id) ? 1f : 0f);
+        // A target change must agree with the sight immediately, even while the simulation is paused.
+        var selected = index == ship.TargetIndex ? 1f : 0f;
+        var hover = canvas.Animate(new(Name, "hover", index), canvas.HoversContact(index) ? 1f : 0f);
         var bar = Color.Lerp(theme.For(HudRole.Frame), highlight, MathF.Max(selected, hover));
 
         // The row's bar: faint until the pointer or the selection lights it
@@ -55,6 +54,7 @@ public sealed class ContactsWidget(ShipState ship) : HudWidget
         canvas.Untag();
 
         var colour = contact.Hostile ? HudTheme.Warning : Color.Lerp(theme.Text.WithAlpha(0.75f), theme.Text, MathF.Max(selected, hover));
+        if (contact.Hostile) colour = Color.Lerp(colour, Color.White, 0.55f);
         var y = row.Center.Y;
 
         // A diamond for a hostile, a disc for anything else
@@ -75,7 +75,7 @@ public sealed class ContactsWidget(ShipState ship) : HudWidget
 
         canvas.Text(new(Name, "callsign", index), contact.Callsign, new Vector2(row.At(Callsign, 0f).X, y), HudText.Small.Left, colour);
         canvas.Text(new(Name, "type", index), contact.Type.ToUpperInvariant(), new Vector2(row.At(Type, 0f).X, y), HudText.Small.Left, colour.WithAlpha(0.7f));
-        canvas.Text(new(Name, "bearing", index), $"{contact.Bearing:000}", new Vector2(row.At(Bearing, 0f).X, y), HudText.Small.Right, colour);
+        canvas.Text(new(Name, "bearing", index), $"{MathF.Round(contact.Bearing) % 360:000}", new Vector2(row.At(Bearing, 0f).X, y), HudText.Small.Right, colour);
         canvas.Text(new(Name, "range", index), $"{contact.Range:0.0}", new Vector2(row.Right - 0.1f, y), HudText.Small.Right, colour);
     }
 }

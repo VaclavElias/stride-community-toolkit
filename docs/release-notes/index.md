@@ -18,7 +18,15 @@ The toolkit moves faster than the Stride Game Engine, so expect frequent release
 
 ### 🎉 New Features
 
+#### Angular gradients for ShapeBatch
+
+| Before | After | Note |
+|---|---|---|
+| Fill gradients ran along a straight line. | Set `Gradient.Angular = true` with an end colour to follow a sector, annulus or filled arc. | Linear gradients remain the default. `Gradient.Clear()` resets angular mode. See [ShapeBatch](../manual/rendering/shape-batch.md#follow-a-sweep-with-a-gradient) and the gauge in `E03_2D_Panels`. |
+
 ### 🐞 Bug Fixes
+
+- With smoothing off, the 2D camera controller now zooms from the current orthographic size after an example fits the view to a resized window.
 
 - `SoundEmitterScript` no longer writes the engine's internal emitter matrix, which Stride 4.4.4 removed: the engine builds it from the emitter's position, forward and up, so HRTF sound no longer changes with the scale of the emitting entity.
 
@@ -28,6 +36,14 @@ The toolkit moves faster than the Stride Game Engine, so expect frequent release
 - Engine Patterns has a section on transform conventions: an entity's forward is -Z, `Quaternion.LookRotation` aims +Z, what a child inherits from a rotated and scaled parent, and the helpers that take world-space input.
 
 ### 🎓 Examples
+
+#### Ship HUD flight deck
+
+| Before | After | Note |
+|---|---|---|
+| `E03_2D_HUD` had one cockpit and a self-flying ship. | Orbital Dawn opens over a procedural horizon. K cycles the three skins, V changes scenery and B hides it. | Start with `--skin classic` for the original layout on black. All ten schemes and both original glass patterns are available alongside dots and hexagons. |
+| The sight moved independently of the selected contact. | A/D and W/S turn and pitch in place. Range, relative bearing and closing speed follow the same contact in every view. | M toggles the demo pilot. Space pauses. F4 shows help. |
+| Power used presets and the decoy counter ran on a clock. | Drag to split power, acquire a target with LOCK or spend a decoy with DECOY. | Corner presets, centre reset, wing selection and contact picking remain available. |
 
 - `E02_3D_GiveMeACube_SimulationUpdate` has the scene of `E02_3D_GiveMeACube` again: 27 loose cubes on 30 slots around the orbit, a gap where the orbiting cube starts, and the left mouse button grabs them.
 

@@ -92,7 +92,7 @@ Style properties are the batch's current state. Each draw call captures the stat
 | `Fill` | The draw call's colour, alpha 1 | Fill colour and alpha |
 | `Glow` | Off | Halo outside the outline: width in pixels, colour, `Strength`, `Additive` |
 | `Dash` | Solid | Dash pattern in pixels, for circles, arcs, lines and polylines. Polygons stay solid |
-| `Gradient` | None | A second fill colour and a direction |
+| `Gradient` | None | A second fill colour and a linear direction or angular sweep |
 | `Opacity` | 1 | Multiplies the alpha of border, fill and glow |
 | `DepthFade` | 0 | Distance in world units over which a shape fades as it approaches scene geometry |
 | `Textured` | `true` | Whether the fill samples the batch's fill source, when the batch has one |
@@ -130,6 +130,25 @@ shape that is only a line has a stroke.
 > [!NOTE]
 > State persists until you change it. A method that sets `Textured`, `Screen` or `Tag` for its own shapes must
 > restore the value afterwards.
+
+### Follow a sweep with a gradient
+
+Set `Gradient.Angular` to fade a radar sweep at the same rate near the centre and at the rim.
+The fill starts at the requested angle and reaches `Gradient.Color` at the other end. A negative sweep
+runs clockwise in the XY plane. A full turn has a seam at the start. The exact centre takes the start colour.
+
+```csharp
+var beam = new Color(90, 190, 255, 120);
+shapes.Gradient.Color = new Color(90, 190, 255, 0);
+shapes.Gradient.Angular = true;
+shapes.DrawSector(Vector2.Zero, 3f, MathUtil.PiOverTwo, -MathUtil.PiOverFour, beam);
+shapes.Gradient.Clear();
+```
+
+This works on sectors, annuli (from +X counter-clockwise) and arcs with a positive width. An arc
+with no width is a stroke and has no fill. Other filled shapes still use `Gradient.Direction`.
+`Gradient.Set` selects a linear gradient and `Gradient.Clear` removes the gradient and resets angular mode.
+The [Ship HUD](../code-only/examples/hud.md) uses the effect on its radar.
 
 ### Glow
 

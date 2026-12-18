@@ -1,7 +1,7 @@
 namespace Stride.CommunityToolkit.Shapes;
 
 /// <summary>
-/// The flag bits of a shape record as the shader reads them; ShapeShader.sdsl lists the same nine.
+/// The flag bits of a shape record as the shader reads them; ShapeShader.sdsl lists the same bits.
 /// </summary>
 [Flags]
 internal enum ShapeFlags
@@ -32,4 +32,7 @@ internal enum ShapeFlags
 
     /// <summary>Position and points are pixels from the top left of the viewport, not a plane in the world.</summary>
     Screen = 256,
+
+    /// <summary>Gradient.xy holds a start angle and signed sweep instead of a linear direction.</summary>
+    AngularGradient = 512,
 }

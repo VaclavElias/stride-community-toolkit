@@ -5,25 +5,28 @@ slug: hud
 
 # Ship HUD
 
-A cockpit HUD composed from the toolkit's shapes and world text, with one widget per file. A
-frame with cut corners holds three columns of panels: a radar, a contacts table and a comms log on the
-left, the heading tape, the sight with its pitch ladder, the speed and altitude tapes, two
-traces, a spectrum, ring gauges and the systems bars in the middle, and the target, the wing,
-the power triangle and the mode buttons on the right. Panels are interactive: click a contact
-to target it, a wing tile to select it, a mode button to switch it, a corner of the triangle to
-move power there. The panels' glass is a shader fill with two patterns, lines and squares. Ten
-colour schemes switch live, nine in one colour and one that colours by function. Every shape is in one draw call and the ship flies
-itself.
+Pilot a ship with three cockpit skins, Classic, Orbital Dawn and Vector Night. The radar, contacts table,
+sight and wireframe display follow one target, with range, relative bearing and closing speed.
+Click a contact to select it, press LOCK to acquire it or deploy a DECOY. Drag inside the power
+triangle to change acquisition time, shield recovery and thrust. Its corners are presets.
+A/D turn, W/S pitch and M hands control back to the demo pilot. Space pauses and Tab cycles
+wingmen. K changes skin, T then 1–9 or 0 selects a colour scheme and G cycles four glass patterns.
+Switch between a procedural horizon and wireframe terrain with V, hide the scenery with B or
+reduce decorative motion with Q. F4 shows help. HUD shapes use one draw, scenery adds one
+when enabled and world text renders separately.
 
 The `Program.cs` file shows how to:
 
 - Splitting a HUD into one widget per file, each drawing inside the rectangle it is given
-- A layout of rows and columns with one padding, so a widget fits any column
+- A shared widget layout with skin-specific spacing, typography, frames and dials
 - An immediate-mode canvas - labels created on first use and hidden when not drawn
 - Hover and click through ShapeBatch picking - tag a shape, ask the batch what is under the pointer
 - Invisible tagged discs as hit areas for small things
 - A shader class as the batch's fill source, sampled only by the shapes drawn as textured
-- One shader with two patterns, chosen by a value composed in from C#
+- Four glass patterns selected by shader composition and an optional procedural background pass
+- An angular sector gradient for the radar sweep
+- Projecting contacts into the pilot's view and steering in place
+- Picking the previous frame before updating a single simulation for all three skins
 - A theme that answers roles, so one scheme can colour by function
 - Values that ease towards their target for hover, selection and a fade-in on a scheme change
 - A trace sampled as a function of time, so it scrolls every frame
@@ -33,4 +36,4 @@ The `Program.cs` file shows how to:
 
 View on [GitHub](https://github.com/stride3d/stride-community-toolkit/tree/main/examples/code-only/E03_2D_HUD).
 
-[!code-csharp[](../../../../examples/code-only/E03_2D_HUD/Program.cs?start=1&end=169)]
+[!code-csharp[](../../../../examples/code-only/E03_2D_HUD/Program.cs?start=1&end=252)]

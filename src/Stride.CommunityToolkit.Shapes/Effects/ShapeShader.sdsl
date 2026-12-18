@@ -46,6 +46,7 @@ namespace Stride.CommunityToolkit.Shapes
             // 64: SpacePolyline - the points are 3D, in SpacePoints, and the run is stroked on screen
             // 128: Textured - the fill is multiplied by the batch's fill source, sampled at TexCoord
             // 256: Screen - Position.xy and the points are pixels from the top left of the viewport; no plane, no projection
+            // 512: AngularGradient - Gradient.xy stores the requested start and signed sweep, in radians
             int Flags;
             // Colours as uint, not float: colour bytes with alpha 255 and blue >= 128 form a NaN bit
             // pattern, and GPUs canonicalize NaNs on float reads, destroying the red channel.
@@ -381,7 +382,24 @@ namespace Stride.CommunityToolkit.Shapes
             // The fill's gradient: where this fragment sits between the shape's two extremes along
             // the direction, then the near colour blended toward the far one. Straight alpha, so a
             // far colour at alpha 0 is a fade to nothing rather than to black.
-            if (gradient && !space)
+            if ((flags & 512) != 0)
+            {
+                float2 delta = p - Points[offset];
+                float spanAngle = abs(data.Gradient.y);
+                float fraction = 0.0;
+                if (dot(delta, delta) > 0.0)
+                {
+                    float angle = (atan2(delta.y, delta.x) - data.Gradient.x) * sign(data.Gradient.y);
+                    angle -= 2.0 * PI * floor(angle / (2.0 * PI));
+
+                    // Beyond the cut (a round cap or an antialiased edge), use the closer endpoint.
+                    if (angle > PI + 0.5 * spanAngle) angle = 0.0;
+                    fraction = saturate(angle / spanAngle);
+                }
+
+                fillColor = lerp(fillColor, BitsToColor(data.GradientColor), fraction);
+            }
+            else if (gradient && !space)
             {
                 float2 direction = data.Gradient.xy;
                 float directionLength = length(direction);

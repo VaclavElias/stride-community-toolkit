@@ -19,6 +19,51 @@ public class ShapeBatchSubmissionTests
     public void TheShapeRecord_Is144Bytes_AsTheShaderDeclaresIt()
         => Assert.Equal(144, System.Runtime.CompilerServices.Unsafe.SizeOf<ShapeInstance>());
 
+    [Theory]
+    [InlineData(1.1f)]
+    [InlineData(-1.1f)]
+    [InlineData(0.001f)]
+    [InlineData(MathUtil.TwoPi)]
+    [InlineData(-MathUtil.TwoPi)]
+    [InlineData(-8f)]
+    public void AngularGradientKeepsTheRequestedStartAndDirection(float sweep)
+    {
+        var batch = new ShapeBatch();
+        batch.Gradient.Color = Color.Blue;
+        batch.Gradient.Angular = true;
+        batch.DrawSector(Vector2.Zero, 1f, -0.4f, sweep, Color.White);
+        batch.DrawArc(Vector2.Zero, 1f, -0.4f, sweep, Color.White, 0.1f);
+        batch.Gradient.Clear();
+
+        Assert.False(batch.Gradient.Angular);
+        Assert.Equal(2, batch.Instances.Count);
+        foreach (var instance in batch.Instances)
+        {
+            Assert.True(((ShapeFlags)instance.Flags).HasFlag(ShapeFlags.AngularGradient));
+            // The final float4 in ShapeData is Gradient. XY reuses the direction slots.
+            var data = System.Runtime.InteropServices.MemoryMarshal.Cast<ShapeInstance, Vector4>([instance]);
+            Assert.Equal(-0.4f, data[^1].X);
+            Assert.Equal(Math.Clamp(sweep, -MathUtil.TwoPi, MathUtil.TwoPi), data[^1].Y);
+        }
+    }
+
+    [Fact]
+    public void AngularModeAffectsOnlySweptFills()
+    {
+        var batch = new ShapeBatch();
+        batch.Gradient.Angular = true;
+        batch.DrawSector(Vector2.Zero, 1f, 0f, 1f, Color.White);
+        batch.Gradient.Color = Color.Blue;
+        batch.DrawRectangle(Vector2.Zero, Vector2.One, Color.White);
+        batch.DrawArc(Vector2.Zero, 1f, 0f, 1f, Color.White);
+        batch.DrawSector(Vector2.Zero, 1f, 0f, 0f, Color.White);
+        batch.Gradient.Set(Color.Red);
+        batch.DrawSector(Vector2.Zero, 1f, 0f, 1f, Color.White);
+
+        Assert.Equal(4, batch.Instances.Count);
+        Assert.All(batch.Instances, instance => Assert.False(((ShapeFlags)instance.Flags).HasFlag(ShapeFlags.AngularGradient)));
+    }
+
     [Fact]
     public void FlatOverloadsDrawWhatTheirXYPlaneCallsDraw()
     {

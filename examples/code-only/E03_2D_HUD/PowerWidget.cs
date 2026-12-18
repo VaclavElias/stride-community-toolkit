@@ -14,7 +14,12 @@ public sealed class PowerWidget(ShipState ship) : HudWidget
     public override void Draw(HudCanvas canvas, HudRect bounds)
     {
         var power = ship.Power;
-        var focus = power.Focus == PowerState.Balanced ? "BALANCED" : $"{PowerState.Names[power.Focus]} FOCUS";
+        var focus = power.Focus switch
+        {
+            PowerState.Balanced => "BALANCED",
+            PowerState.Custom => "MANUAL",
+            _ => $"{PowerState.Names[power.Focus]} FOCUS",
+        };
         var content = canvas.Panel(bounds, Name, "POWER", focus);
 
         DrawDiagram(canvas, content.TakeLeft(DiagramColumn));
@@ -35,9 +40,10 @@ public sealed class PowerWidget(ShipState ship) : HudWidget
         var commanded = theme.For(HudRole.Commanded);
 
         // An equilateral triangle, as tall as the room under the top label allows
-        var height = bounds.Height - 0.75f;
+        var compact = canvas.Skin.Compact;
+        var height = bounds.Height - (compact ? 1.25f : 0.75f);
         var half = height / MathF.Sqrt(3f);
-        var bottom = bounds.Bottom + 0.4f;
+        var bottom = bounds.Bottom + (compact ? 0.63f : 0.4f);
 
         ReadOnlySpan<Vector2> corners =
         [
@@ -45,6 +51,12 @@ public sealed class PowerWidget(ShipState ship) : HudWidget
             new(bounds.Center.X - half, bottom),
             new(bounds.Center.X + half, bottom),
         ];
+
+        canvas.PowerControl = new PowerTriangle(corners[0], corners[1], corners[2]);
+        canvas.Style(0f, 0.045f, frame);
+        canvas.Tag(new HudId(Name, "split"));
+        canvas.Shapes.DrawSolidPolygon(corners, Vector2.Zero, 0f, frame);
+        canvas.Untag();
 
         var middle = (corners[0] + corners[1] + corners[2]) / 3f;
 
@@ -59,8 +71,6 @@ public sealed class PowerWidget(ShipState ship) : HudWidget
             var focused = canvas.Animate(new(Name, "focused", i), power.Focus == i ? 1f : 0f);
             var hover = canvas.Animate(new(Name, "hover", i), canvas.Hovers(id) ? 1f : 0f);
             var colour = Color.Lerp(frame, commanded, MathF.Max(focused, hover));
-
-            if (canvas.Clicks(id)) power.Focus = i;
 
             canvas.Style(HudCanvas.Thin, 0f);
             canvas.Line(middle, corners[i], HudCanvas.Thin, theme.Dim(HudRole.Frame));
@@ -79,8 +89,6 @@ public sealed class PowerWidget(ShipState ship) : HudWidget
 
         var balance = new HudId(Name, "balance");
 
-        if (canvas.Clicks(balance)) power.Focus = PowerState.Balanced;
-
         canvas.HitDisc(balance, middle, 0.35f);
 
         // The setting itself
@@ -95,7 +103,7 @@ public sealed class PowerWidget(ShipState ship) : HudWidget
         var colour = ship.Power.Focus == index ? theme.For(HudRole.Commanded) : theme.For(HudRole.Engaged);
 
         canvas.Text(new(Name, "name", index), PowerState.Names[index], new Vector2(row.Left, row.Center.Y), HudText.Caption.Left, theme.For(HudRole.Frame));
-        canvas.SegmentedBar(new HudRect(row.Left + 0.9f, row.Center.Y - 0.13f, row.Width - 1.9f, 0.26f), 10, share / 0.6f, colour, theme.Dim(HudRole.Frame));
-        canvas.Text(new(Name, "share", index), $"{share * 100f:0}%", new Vector2(row.Right, row.Center.Y), HudText.Small.Right, theme.Text);
+        canvas.SegmentedBar(new HudRect(row.Left + 0.9f, row.Center.Y - 0.13f, row.Width - 1.9f, 0.26f), 10, share, colour, theme.Dim(HudRole.Frame));
+        canvas.Text(new(Name, "share", index), $"{ship.Power.Percent(index)}%", new Vector2(row.Right, row.Center.Y), HudText.Small.Right, theme.Text);
     }
 }

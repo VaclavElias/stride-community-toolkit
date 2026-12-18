@@ -35,6 +35,9 @@ public readonly record struct HudStyle(float Border, float FillAlpha, Color? Fil
     /// <summary>The direction the gradient runs in, or <c>null</c> for bottom to top.</summary>
     public Vector2? GradientAlong { get; init; }
 
+    /// <summary>Follow the angular sweep of a sector or filled arc.</summary>
+    public bool Angular { get; init; }
+
     /// <summary>The opacity of the whole shape, on top of the canvas's own.</summary>
     public float Opacity { get; init; } = 1f;
 

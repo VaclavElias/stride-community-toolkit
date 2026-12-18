@@ -3,9 +3,8 @@ using Stride.Core.Mathematics;
 namespace E03_2D_HUD;
 
 /// <summary>
-/// The layout: a frame with cut corners and three columns of widgets inside it, stacked top down. One
-/// padding separates the frame from the columns, the columns from each other and the widgets in a
-/// column. A widget draws inside the rectangle it is given, so moving one is moving a line here.
+/// The three instrument columns share the same simulation. Classic wraps them in a lighted frame.
+/// Compact layouts reserve most of the centre for flight and group the lower instruments on a deck.
 /// </summary>
 public sealed class Hud
 {
@@ -15,44 +14,61 @@ public sealed class Hud
 
     // The frame's corners are cut as much as a panel's
     private const float Cut = HudPanel.Cut;
-    private const float SideColumn = 8f;
     private const float Tape = 2.6f;
 
     private readonly HudWidget _root;
     private readonly FrameLights _lights = new(seed: 2026);
 
-    public Hud(ShipState ship)
+    public HudSkin Skin { get; }
+
+    public Hud(ShipState ship, HudSkin skin, FlightBackground background)
     {
-        var left = new HudColumn(Padding,
-            new RadarWidget(ship).Sized(7f),
-            new ContactsWidget(ship).Sized(4f),
+        Skin = skin;
+        var classic = !skin.Compact;
+        var gap = skin.Gap;
+        var left = new HudColumn(gap,
+            new RadarWidget(ship).Sized(classic ? 7f : 7.85f),
+            new ContactsWidget(ship).Sized(classic ? 4f : 4.75f),
             new CommsWidget(ship));
 
+        var right = new HudColumn(gap,
+            new TargetWidget(ship).Sized(classic ? 4.2f : 5.7f),
+            new WingWidget(ship).Sized(classic ? 5.2f : 4.25f),
+            new PowerWidget(ship).Sized(classic ? 4.4f : 4.75f),
+            new ModesWidget(ship));
+
+        var centre = classic ? ClassicCentre(ship, background) : new HudColumn(gap,
+            new FlightWidget(ship, background),
+            new DeckWidget(ship).Sized(skin.DeckHeight));
+
+        _root = new HudRow(gap, left.Sized(skin.SideWidth), centre, right.Sized(skin.SideWidth));
+    }
+
+    private static HudColumn ClassicCentre(ShipState ship, FlightBackground background)
+    {
         var flight = new HudRow(Padding,
             new TapeGaugeWidget("speed", "VEL", () => ship.Flight.Speed, range: 300f, inward: 1f).Sized(Tape),
-            new SightWidget(ship),
+            new SightWidget(ship, background),
             new TapeGaugeWidget("altitude", "ALT M", () => ship.Flight.Altitude, range: 2000f, inward: -1f).Sized(Tape));
 
-        var centre = new HudColumn(Padding,
+        return new HudColumn(Padding,
             new HeadingTapeWidget(ship).Sized(1.9f),
             flight.Sized(5.4f),
             new WarningWidget(ship).Sized(0.8f),
             new HudRow(Padding, new TraceWidget(), new SpectrumWidget(ship)).Sized(1.9f),
             new GaugesWidget(ship).Sized(2.6f),
             new SystemsWidget(ship));
-
-        var right = new HudColumn(Padding,
-            new TargetWidget(ship).Sized(4.2f),
-            new WingWidget(ship).Sized(5.2f),
-            new PowerWidget(ship).Sized(4.4f),
-            new ModesWidget(ship));
-
-        _root = new HudRow(Padding, left.Sized(SideColumn), centre, right.Sized(SideColumn));
     }
 
     public void Draw(HudCanvas canvas)
     {
         var frame = HudRect.Centered(Vector2.Zero, new Vector2(Width, Height));
+
+        if (Skin.Compact)
+        {
+            _root.Draw(canvas, frame);
+            return;
+        }
 
         DrawFrame(canvas, frame);
 

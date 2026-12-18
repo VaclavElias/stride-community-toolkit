@@ -36,8 +36,6 @@ public sealed class ModesWidget(ShipState ship) : HudWidget
         var id = new HudId(Name, Index: index);
         var accent = theme.For(HudRole.Engaged);
 
-        if (mode.Available && canvas.Clicks(id)) mode.Engaged = !mode.Engaged;
-
         var engaged = canvas.Animate(new(Name, "engaged", index), mode.Engaged ? 1f : 0f);
         var hover = canvas.Animate(new(Name, "hover", index), mode.Available && canvas.Hovers(id) ? 1f : 0f);
         var opacity = mode.Available ? 1f : Unavailable;
@@ -57,7 +55,12 @@ public sealed class ModesWidget(ShipState ship) : HudWidget
         canvas.Untag();
 
         // The decoy button carries its count on a second line
-        var caption = mode.Name == "DECOY" ? $"{mode.Name}\n{ship.Decoys}" : mode.Name;
+        var caption = mode.Name switch
+        {
+            "DECOY" => $"DECOY\n{ship.Decoys}",
+            "LOCK" when mode.Engaged => ship.LockProgress == 1f ? "LOCKED" : $"LOCK\n{ship.LockProgress * 100f:0}%",
+            _ => mode.Name,
+        };
 
         canvas.Text(new(Name, "caption", index), caption, button.Center, HudText.Caption, Color.Lerp(theme.Text, HudTheme.Ink, engaged).WithAlpha(opacity));
     }

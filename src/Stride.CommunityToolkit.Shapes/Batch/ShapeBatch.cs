@@ -327,15 +327,17 @@ public sealed partial class ShapeBatch : RenderObject
 
     private void AddSector(in ShapePlane plane, float radius, float innerRadius, float startAngle, float sweepAngle, Color color)
     {
+        var angles = new Vector2(startAngle, sweepAngle);
         if (radius <= 0f || innerRadius >= radius || !ShapeSlice.TryNormalizeSweep(ref startAngle, ref sweepAngle)) return;
 
         var slice = new ShapeSlice(Hollow: innerRadius > 0f, RingWidth: radius - innerRadius, startAngle, sweepAngle, RoundCaps: false);
 
-        Add([Vector2.Zero], plane, CurrentStyle(color), slice, radius, 1f);
+        Add([Vector2.Zero], plane, SweepStyle(color, angles), slice, radius, 1f);
     }
 
     private void AddArc(in ShapePlane plane, float radius, float startAngle, float sweepAngle, Color color, float width)
     {
+        var angles = new Vector2(startAngle, sweepAngle);
         if (radius <= 0f || !ShapeSlice.TryNormalizeSweep(ref startAngle, ref sweepAngle)) return;
 
         // The band straddles the radius, so its outer edge is half a width beyond it
@@ -343,7 +345,17 @@ public sealed partial class ShapeBatch : RenderObject
         var slice = new ShapeSlice(Hollow: true, RingWidth: width, startAngle, sweepAngle, RoundCaps: true);
 
         // A stroke has no area to fill; a band takes the current fill like any other shape
-        Add([Vector2.Zero], plane, halfWidth > 0f ? CurrentStyle(color) : OutlineStyle(color), slice, radius + halfWidth, 1f);
+        Add([Vector2.Zero], plane, halfWidth > 0f ? SweepStyle(color, angles) : OutlineStyle(color), slice, radius + halfWidth, 1f);
+    }
+
+    // Keep the caller's direction even when the cut swaps endpoints or encodes a full turn as zero.
+    private ShapeStyle SweepStyle(Color color, Vector2 angles)
+    {
+        var style = CurrentStyle(color);
+        if (!Gradient.Angular || !style.Gradient.Enabled) return style;
+
+        angles.Y = Math.Clamp(angles.Y, -MathUtil.TwoPi, MathUtil.TwoPi);
+        return style with { Gradient = style.Gradient with { Angular = true, Direction = angles } };
     }
 
     /// <summary>The colours, border, fill and glow as they stand right now, which is what a draw call captures.</summary>

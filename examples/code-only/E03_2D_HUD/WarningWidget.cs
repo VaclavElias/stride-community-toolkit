@@ -28,7 +28,7 @@ public sealed class WarningWidget(ShipState ship) : HudWidget
         }
 
         var colour = shield < Critical ? HudTheme.Warning : HudTheme.Caution;
-        var pulse = 0.5f + 0.5f * MathF.Sin(canvas.Time * 6f);
+        var pulse = 0.5f + 0.5f * MathF.Sin(canvas.DecorationTime * 6f);
 
         // The panel is the lamp. Its lettering is dark on it and its glow spills onto the glass.
         canvas.Style(new HudStyle(HudCanvas.Thin, 0.55f + 0.35f * pulse, colour) { Glow = 6f * pulse, GlowColour = colour, Additive = true });
