@@ -72,7 +72,11 @@ public sealed class ScreenFade : SyncScript
     }
 
     /// <summary>Makes the batch the fade draws with: its own, after the post effects, and not the game's default shape batch.</summary>
-    public override void Start() => _batch = ShapeBatchExtensions.Create(Game, depthTest: false, fill: null, afterPostEffects: true);
+    public override void Start()
+    {
+        _batch = ShapeBatchExtensions.Create(Game, depthTest: false, fill: null, afterPostEffects: true);
+        _batch.Order = int.MaxValue;
+    }
 
     /// <summary>Takes the batch out of rendering when the fade leaves the scene.</summary>
     public override void Cancel()

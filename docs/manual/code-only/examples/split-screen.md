@@ -15,7 +15,7 @@ The `Program.cs` file shows how to:
 
 - One render-texture camera per player, placed behind it every frame
 - A screen-space rectangle filled with a feed's texture, one ShapeBatch per feed, with the camera's aspect following the rectangle
-- The split as geometry, side by side or top and bottom by a key
+- The split as geometry, with a separate batch ordered above both halves for the divider
 - Halves drawn after the post effects, out of the feeds' sight, with a tone map on each feed
 - Using helpers: SceneSetup3D, UseBepu, UseSkybox, CreatePrimitive, CreateMaterial, AddRenderTextureCamera, FillWith, FaceDirection, LookAt, TextOverlay
 

@@ -10,6 +10,10 @@ namespace Stride.CommunityToolkit.Scripts;
 /// </remarks>
 internal static class CameraMath
 {
+    /// <summary>The smallest view height that contains both dimensions at the given width-to-height ratio.</summary>
+    internal static float FitHeight(Vector2 worldSize, float aspect)
+        => MathF.Max(worldSize.Y, worldSize.X / aspect);
+
     /// <summary>
     /// The zoom value after <paramref name="wheel"/> notches: multiplicative, so every notch changes the value by the
     /// same fraction whether the camera is zoomed far in or far out, and clamped to the range.

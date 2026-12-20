@@ -18,6 +18,18 @@ The toolkit moves faster than the Stride Game Engine, so expect frequent release
 
 ### 🎉 New Features
 
+#### Fit an orthographic camera on resize
+
+| Before | After | Note |
+|---|---|---|
+| A fixed view height could crop the sides of a playfield on narrow windows. | [`CameraSetup.Orthographic().FitTo(worldSize)`](../manual/code-only/scene-setup.md#fit-a-playfield-to-the-window) keeps both dimensions in view. | The fit works without a controller. With one, H restores the latest fit and smoothing respects it. |
+
+#### Order shape batches
+
+| Before | After | Note |
+|---|---|---|
+| Overlapping batches relied on the compositor's sort order. | Use [`AddShapeBatch(order: -10)`](../manual/rendering/shape-batch.md#order-overlapping-batches) to draw behind default batches or change `batch.Order` at runtime. | Lower values draw first within a view and stage. Ties retain Stride's order. The screen grid and fade use the last two orders. |
+
 #### Angular gradients for ShapeBatch
 
 | Before | After | Note |
@@ -26,7 +38,7 @@ The toolkit moves faster than the Stride Game Engine, so expect frequent release
 
 ### 🐞 Bug Fixes
 
-- With smoothing off, the 2D camera controller now zooms from the current orthographic size after an example fits the view to a resized window.
+- With smoothing off, `Basic2DCameraController` zooms from the camera's current orthographic size, including a size set by the game. The first wheel step after `FitTo` also respects fits outside the configured zoom range.
 - `SoundEmitterScript` no longer writes the engine's internal emitter matrix, which Stride 4.4.4 removed: the engine builds it from the emitter's position, forward and up, so HRTF sound no longer changes with the scale of the emitting entity.
 
 ### 📄 Docs
@@ -35,6 +47,13 @@ The toolkit moves faster than the Stride Game Engine, so expect frequent release
 - Engine Patterns has a section on transform conventions: an entity's forward is -Z, `Quaternion.LookRotation` aims +Z, what a child inherits from a rotated and scaled parent, and the helpers that take world-space input.
 
 ### 🎓 Examples
+
+#### Camera and layer examples
+
+| Before | After | Note |
+|---|---|---|
+| Narrow windows could crop Pong's paddles or the outer Panels columns. | Pong, Panels and Ship HUD use `FitTo`. | Press I in Panels for details or F1 in Pong for controls. Both start collapsed to leave the content visible. |
+| The gallery used depth testing to compare two rings. | Press O at the Overlay batch station to swap the rings' draw order. | The pillar still hides only the cyan ring. Split Screen also draws its divider in a separate batch above both feeds. |
 
 #### Ship HUD flight deck
 

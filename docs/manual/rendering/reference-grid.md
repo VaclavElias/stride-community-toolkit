@@ -100,8 +100,9 @@ Remarks:
 - On the ground plane the grid does not extend beyond `Extent`.
 - The grid draws with two batches of its own. It does not become the batch that `ShapeComponent` draws
   through, and it does not change the state of any batch you created.
-- The screen grid draws over the shapes of your own batches, whenever those were added. A panel drawn
-  after the post effects has the grid's lines across it.
+- The screen grid's lines draw above batches at the default [draw order](shape-batch.md#order-overlapping-batches).
+  A higher-order batch such as `ScreenFade` can cover the lines. The numbers and cursor readout draw
+  separately as text and stay visible during a fade.
 
 ## See also
 

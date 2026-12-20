@@ -74,7 +74,8 @@ shapes.DrawDisc(new Vector3(0f, 0.02f, 1.5f), Vector3.UnitY, 3f, Color.OrangeRed
 
 | `AddShapeBatch` parameter | Description |
 |---|---|
-| `depthTest` | `true`: scene geometry can cover the shapes. `false`: the batch draws over everything |
+| `order` | Sets the draw order among batches in the same view and stage. Defaults to zero. See [Order overlapping batches](#order-overlapping-batches) |
+| `depthTest` | Set to `true` to let scene geometry hide shapes. The default, `false`, keeps shapes visible through scene geometry |
 | `fill` | A fill source for textured shapes. See [Fill a shape with a texture or a shader](#fill-a-shape-with-a-texture-or-a-shader) |
 | `afterPostEffects` | Draws the batch after the post-processing chain. See [Draw after post effects](#draw-after-post-effects) |
 
@@ -327,6 +328,38 @@ var hud = game.AddShapeBatch(afterPostEffects: true);
 `afterPostEffects` requires the toolkit's UI stage in the compositor. Without it, the batch draws in the
 transparent stage.
 
+## Order overlapping batches
+
+Use `order` to layer independent batches in the same view and render stage. Lower values draw first.
+The default is zero. For example, you can register the HUD first so that shape components use it,
+then add scenery behind it.
+
+```csharp
+var instruments = game.AddShapeBatch();
+var scenery = game.AddShapeBatch(order: -10);
+var highlights = game.AddShapeBatch(order: 10);
+```
+
+Changing `batch.Order` affects the entire batch on its next draw, including shapes already submitted
+this frame. Within a batch, shapes always draw in submission order.
+
+Equal orders keep the compositor's sort order. With the toolkit's default batches, the one you add
+last draws on top. Changing a batch's bounds or sort key can change how Stride breaks a tie.
+
+| To control | Use |
+|---|---|
+| Which shape batch draws on top in one stage | `order` or `batch.Order` |
+| Whether scene geometry hides a shape | `depthTest` |
+| Whether the batch draws after post-processing | `afterPostEffects` |
+
+An order cannot move a batch between stages or change how other renderers draw. Picking stays local
+to each batch. If two interactive batches overlap, query the one on top first.
+
+[Ship HUD](../code-only/examples/hud.md) draws scenery at `order: -10` behind the instruments at zero.
+The two batches use different shader fills.
+[Split Screen](../code-only/examples/split-screen.md) draws its divider above both camera feeds in
+the UI stage. The screen grid uses `int.MaxValue - 1` and the screen fade uses `int.MaxValue`.
+
 ## Fade and wipe
 
 `ScreenFade` covers the window with a colour and clears it again: a fade to black and back round a
@@ -419,9 +452,8 @@ Limitations:
 - **No text.** Use World Text, or render text to a texture and use it as a fill.
 - **One fill source per batch.** Use a second batch for a second texture.
 - **No layout or events.** Hover and click handling is your code, based on `TryPick`.
-- **Sorting.** Batches draw after every other transparent object in their stage. Two batches in the same
-  stage draw in the order they were added, the later one on top. Draw shapes that must layer in a fixed order
-  through one batch, and use an overlay batch for shapes that must never be covered.
+- **Sorting.** In the toolkit's transparent stage, shape batches draw after the other transparent objects.
+  [Batch order](#order-overlapping-batches) only changes the order among shape batches in the same view and stage.
 
 ## Example: an in-scene console
 

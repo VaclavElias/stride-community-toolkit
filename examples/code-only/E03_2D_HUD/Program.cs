@@ -4,7 +4,6 @@ using Stride.CommunityToolkit.Rendering;
 using Stride.CommunityToolkit.Rendering.Overlay;
 using Stride.CommunityToolkit.Rendering.Text;
 using Stride.CommunityToolkit.Shapes;
-using Stride.CommunityToolkit.Scripts;
 using Stride.Core.Mathematics;
 using Stride.Engine;
 using Stride.Games;
@@ -23,8 +22,6 @@ using Stride.Rendering.Materials.ComputeColors;
 //   Hud and HudSkin lay out the widgets. HudCanvas submits their shapes and labels.
 //   HudPointer resolves the previous frame's hit before any instrument reads the ship.
 //   Effects/HudGlass colours the panels. FlightBackground draws the optional scenery separately.
-
-const float ViewHeight = 19f;
 
 var options = HudOptions.Parse(args);
 var ship = new ShipState();
@@ -51,7 +48,7 @@ using var game = new Game();
 game.Run(new SceneSetup2D
 {
     ClearColor = new Color(5, 7, 12),
-    Camera = CameraSetup.Orthographic(orthographicSize: ViewHeight).WithController(),
+    Camera = CameraSetup.Orthographic().FitTo(new Vector2(Hud.Width + 1f, Hud.Height + 1f)).WithController(),
     Ground = null,
     WindowTitle = "Ship HUD   |   F4 Help   |   K Skin   |   V View   |   B Background   |   T Colour   |   G Finish",
     Resizable = true,
@@ -104,9 +101,7 @@ void Update(Scene scene, GameTime gameTime)
 
     if (size != lastSize)
     {
-        var fit = MathF.Max(ViewHeight, (Hud.Width + 1f) * size.Y / size.X);
-        camera.OrthographicSize = fit;
-        camera.Entity.Get<Basic2DCameraController>()?.DefaultOrthographicSize = fit;
+        // The last pick and any drag belong to the previous window size.
         canvas.InvalidateLayout();
         lastSize = size;
     }
@@ -238,6 +233,7 @@ description:
 concepts:
   - Splitting a HUD into one widget per file, each drawing inside the rectangle it is given
   - A shared widget layout with skin-specific spacing, typography, frames and dials
+  - FitTo keeps the whole cockpit in view on resize and batch order puts scenery behind the instruments
   - An immediate-mode canvas - labels created on first use and hidden when not drawn
   - Hover and click through ShapeBatch picking - tag a shape, ask the batch what is under the pointer
   - Invisible tagged discs as hit areas for small things

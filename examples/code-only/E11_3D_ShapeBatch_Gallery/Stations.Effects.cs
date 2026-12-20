@@ -179,18 +179,20 @@ public static class EffectStations
     }
 
     /// <summary>
-    /// Two batches, from two calls to AddShapeBatch. The depth-tested one belongs to the scene: its
-    /// cyan ring behind the pillar is hidden by it. The overlay one draws over everything: its pink
-    /// ring in the same place shows through the pillar, which is what gizmos and debug marks want.
+    /// Depth testing hides the cyan ring behind the pillar. The pink ring ignores depth, so it
+    /// shows through the pillar. O changes which colour wins at the two crossings.
     /// T switches every other station between the two; this one draws through both at once.
     /// </summary>
     public static void OverlayBatch(ShapeStation s)
     {
         var pillar = s.Pillars[0];
-        var behind = pillar.Base + Vector3.UnitY * 2f - s.Forward * 2f;
+        // Place the crossings beside the pillar so both effects are visible at once.
+        var behind = pillar.Base + Vector3.UnitY * 2f - s.Forward * 2f + s.Right * 1.35f;
 
-        s.Batches.Scene.DrawRing(behind + s.Right * 0.7f, s.Forward, 1.4f, Color.Cyan);
-        s.Batches.Overlay.DrawRing(behind - s.Right * 0.7f, s.Forward, 1.4f, Color.HotPink);
+        s.Batches.Scene.StrokeWidth = 9f;
+        s.Batches.Overlay.StrokeWidth = 9f;
+        s.Batches.Scene.DrawRing(behind - s.Right * 0.7f, s.Forward, 1.55f, Color.Cyan);
+        s.Batches.Overlay.DrawRing(behind + s.Right * 0.7f, s.Forward, 1.55f, Color.HotPink);
     }
 
     /// <summary>

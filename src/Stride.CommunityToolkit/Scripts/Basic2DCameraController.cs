@@ -215,6 +215,7 @@ public class Basic2DCameraController : SyncScript
     private float _startOrthographicSize;
     private Vector3 _targetPosition;
     private float _targetOrthographicSize;
+    private float? _fittedHeight;
 
     private TextOverlaySection? _instructions;
 
@@ -339,11 +340,12 @@ public class Basic2DCameraController : SyncScript
 
         ProcessCameraZoom(camera);
 
-        ResetCameraToDefault(camera);
+        if (Input.IsKeyPressed(Keys.H))
+            ResetCameraToDefault(camera);
 
         // Apply smooth movement or direct movement
         if (EnableSmoothing)
-            ApplySmoothMovement(camera);
+            ApplySmoothMovement(camera, DeltaTime);
 
         // Apply camera bounds if enabled
         if (EnableBounds)
@@ -439,8 +441,8 @@ public class Basic2DCameraController : SyncScript
     /// With <see cref="ZoomToCursor"/> the point under the cursor stays fixed while zooming.</para>
     /// <para>While the middle mouse button is both the drag-pan button and held down, wheel input is ignored:
     /// pressing the wheel to pan almost always rolls it a notch too, which would zoom mid-drag.</para>
-    /// <para>The orthographic size is clamped between <see cref="MinOrthographicSize"/> and <see cref="MaxOrthographicSize"/>
-    /// to prevent excessive zoom levels. With <see cref="EnableSmoothing"/> the size eases towards the target, otherwise it is applied at once.</para>
+    /// <para>A fitted camera can extend the wheel range for the current window. With <see cref="EnableSmoothing"/>
+    /// the size eases towards the target, otherwise it is applied at once.</para>
     /// </remarks>
     private void ProcessCameraZoom(CameraComponent camera)
     {
@@ -464,7 +466,7 @@ public class Basic2DCameraController : SyncScript
         // at size 1.
         // A host can fit the view on resize. Without smoothing the live size is authoritative.
         var oldSize = EnableSmoothing ? _targetOrthographicSize : camera.OrthographicSize;
-        var newSize = CameraMath.StepZoom(oldSize, zoomDelta, ZoomStep, MinOrthographicSize, MaxOrthographicSize);
+        var newSize = StepZoom(oldSize, zoomDelta);
 
         _targetOrthographicSize = newSize;
 
@@ -483,23 +485,48 @@ public class Basic2DCameraController : SyncScript
             camera.OrthographicSize = _targetOrthographicSize;
     }
 
+    /// <summary>Updates the view, smoothing target and reset size together on each fit.</summary>
+    internal void SetFittedZoom(CameraComponent camera, float height)
+    {
+        _fittedHeight = height;
+        DefaultOrthographicSize = height;
+        SetZoom(camera, height);
+    }
+
+    /// <summary>Allows a factor of two beyond an out-of-range fit without changing the game's limits on resize.</summary>
+    internal float StepZoom(float size, float wheel)
+    {
+        var min = MinOrthographicSize;
+        var max = MaxOrthographicSize;
+
+        if (_fittedHeight is { } fit)
+        {
+            if (fit < min) min = Math.Max(float.Epsilon, fit / 2f);
+            if (fit > max) max = Math.Min(float.MaxValue, fit * 2f);
+        }
+
+        return CameraMath.StepZoom(size, wheel, ZoomStep, min, max);
+    }
+
     /// <summary>
-    /// Resets the camera to its default position and orthographic size when the 'H' key is pressed.
+    /// Resets the camera to its default position and orthographic size.
     /// </summary>
     /// <remarks>
     /// <para>The camera returns to the position it started at and to <see cref="DefaultOrthographicSize"/>, or
     /// to the orthographic size it started with when that is not set. Both the target values (for
     /// smoothing) and the actual camera are updated immediately.</para>
     /// </remarks>
-    private void ResetCameraToDefault(CameraComponent camera)
+    internal void ResetCameraToDefault(CameraComponent camera)
     {
-        if (!Input.IsKeyPressed(Keys.H)) return;
-
         _targetPosition = _defaultCameraPosition;
         Entity.Transform.Position = _defaultCameraPosition;
 
-        var size = DefaultOrthographicSize ?? _startOrthographicSize;
+        SetZoom(camera, DefaultOrthographicSize ?? _startOrthographicSize);
+    }
 
+    /// <summary>Moves the live zoom and its smoothing target together so the next update keeps the new size.</summary>
+    internal void SetZoom(CameraComponent camera, float size)
+    {
         _targetOrthographicSize = size;
         camera.OrthographicSize = size;
     }
@@ -538,9 +565,9 @@ public class Basic2DCameraController : SyncScript
     /// convergence to the target position.</para>
     /// <para>This method should only be called when <see cref="EnableSmoothing"/> is true.</para>
     /// </remarks>
-    private void ApplySmoothMovement(CameraComponent camera)
+    internal void ApplySmoothMovement(CameraComponent camera, float elapsedSeconds)
     {
-        var smoothFactor = Math.Clamp(SmoothingSpeed * DeltaTime, 0, 1);
+        var smoothFactor = Math.Clamp(SmoothingSpeed * elapsedSeconds, 0, 1);
         Entity.Transform.Position = Vector3.Lerp(Entity.Transform.Position, _targetPosition, smoothFactor);
         camera.OrthographicSize = MathUtil.Lerp(camera.OrthographicSize, _targetOrthographicSize, smoothFactor);
     }

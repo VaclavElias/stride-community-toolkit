@@ -63,12 +63,13 @@ The pieces are applied in a fixed order: the compositor, the camera and its cont
 
 ### CameraSetup
 
-[`CameraSetup`](xref:Stride.CommunityToolkit.Engine.CameraSetup) is built through a factory, then `WithController()`.
+Use a [`CameraSetup`](xref:Stride.CommunityToolkit.Engine.CameraSetup) factory to set the projection. Add `WithController()` if you want camera input.
 
 | Call | Meaning |
 |---|---|
 | `CameraSetup.Perspective(position, rotation)` | A perspective camera. Both arguments optional; the defaults are `CameraDefaults.Initial3DPosition` and `Initial3DRotation`. |
 | `CameraSetup.Orthographic(position, rotation, orthographicSize)` | An orthographic camera; `orthographicSize` is the height of the view in world units, 10 by default. |
+| `.FitTo(worldSize)` | Fits an orthographic view to a width and height in world units at startup and on window resize. |
 | `.WithController(helpPosition, showHelp)` | Adds the camera controller after the camera is aimed, so H resets to the aimed pose. `helpPosition` is the `Anchor` the 3D controller's key help goes to; `showHelp: false` keeps the controller with no key help. |
 
 The rotation is in degrees, packed as `X = Yaw`, `Y = Pitch`, `Z = Roll`: the convention `Add3DCamera` uses and the order the controller's F2 panel prints, so a view found by flying can be copied into the setup.
@@ -76,6 +77,35 @@ The rotation is in degrees, packed as `X = Yaw`, `Y = Pitch`, `Z = Roll`: the co
 ```csharp
 Camera = CameraSetup.Perspective(position: new Vector3(0, 7, -21), rotation: new Vector3(180, -6, 0)).WithController()
 ```
+
+#### Fit a playfield to the window
+
+Pass the width and height of the area you want to see, including any margin. Both must be finite and
+positive. `FitTo` takes precedence over `OrthographicSize`, even if you set the fixed size later in a
+`with` expression. The fit preserves proportions and keeps the camera's position and rotation.
+
+```csharp
+game.Run(new SceneSetup2D
+{
+    Camera = CameraSetup.Orthographic().FitTo(new Vector2(16f, 10f)),
+    Ground = null,
+    Resizable = true,
+});
+```
+
+In a 16:9 window the camera shows 10 world units vertically. At 4:3 it shows 12 to keep the full width
+of 16 visible. [Pong](examples/pong.md) uses this setup so the arrow keys stay available to the players.
+
+For a view you can explore, chain `.WithController()` as in [Panels](examples/2d-scene-panels.md).
+You can pan and zoom between resizes. Resizing reapplies the fitted zoom around the current centre.
+Press <kbd>H</kbd> to return to the starting position and the latest fit, including with smoothing enabled.
+If the fitted height exceeds the controller's maximum, you can zoom out to twice the fitted height.
+For a fit below the minimum, you can zoom in to half the fitted height. These adjustments last until
+the next fit and leave the configured limits unchanged.
+
+The fit follows the main window's back buffer. A camera with `UseCustomAspectRatio` uses its own
+aspect ratio. Fitting stops when the camera leaves the scene. Adding the camera back leaves its zoom
+under your control. Size any screen text and overlays separately, since they use pixels.
 
 ### LightingSetup
 

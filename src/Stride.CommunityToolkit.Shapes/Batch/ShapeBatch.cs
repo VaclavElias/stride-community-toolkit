@@ -301,6 +301,16 @@ public sealed partial class ShapeBatch : RenderObject
     /// </remarks>
     public bool DepthTest { get; set; }
 
+    /// <summary>
+    /// Draw order among shape batches in the same view and render stage. Lower values draw first.
+    /// The default is zero. Equal values retain the compositor's order.
+    /// </summary>
+    /// <remarks>
+    /// Applies to the whole batch, including shapes already submitted this frame. Shapes within a batch
+    /// always draw in submission order. This does not change <see cref="DepthTest"/> or picking.
+    /// </remarks>
+    public int Order { get; set; }
+
     /// <summary>Called by the render feature once the batch is drawn; the next frame starts empty, and the drawn frame's tagged shapes become what a pick is answered from.</summary>
     internal void Reset()
     {

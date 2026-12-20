@@ -15,6 +15,7 @@ font size, colour alpha, opacity, glow, alignment and system fonts. Five themes 
 The `Program.cs` file shows how to:
 
 - Panels with ShapeBatch - border, fill, glow, dashes, gradient and opacity as captured state
+- Fitting all eight columns with FitTo while keeping manual zoom and reset
 - A fill colour of its own versus a fill derived from the outline colour
 - Showing transparency honestly by drawing a stripe behind every panel
 - Dashes on rings and lines, animated by advancing the phase
@@ -32,4 +33,4 @@ The `Program.cs` file shows how to:
 
 View on [GitHub](https://github.com/stride3d/stride-community-toolkit/tree/main/examples/code-only/E03_2D_Panels).
 
-[!code-csharp[](../../../../examples/code-only/E03_2D_Panels/Program.cs?start=1&end=585)]
+[!code-csharp[](../../../../examples/code-only/E03_2D_Panels/Program.cs?start=1&end=589)]

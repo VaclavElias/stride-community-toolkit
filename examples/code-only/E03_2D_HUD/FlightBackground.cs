@@ -18,9 +18,7 @@ public sealed class FlightBackground
         _sky = new ComputeShaderClassColor { MixinReference = "OrbitalHorizon", CompositionNodes = { ["View"] = _view } };
 
         _terrain = new ComputeShaderClassColor { MixinReference = "WireTerrain", CompositionNodes = { ["View"] = _view } };
-        _batch = game.AddShapeBatch(fill: _sky);
-        // The 2D compositor sorts transparent objects back to front, using the batch's bounds.
-        _batch.BoundingBox = new BoundingBoxExt { Center = new Vector3(0f, 0f, -1f) };
+        _batch = game.AddShapeBatch(order: -10, fill: _sky);
     }
 
     /// <summary>Whether the active scenery is the wireframe terrain.</summary>

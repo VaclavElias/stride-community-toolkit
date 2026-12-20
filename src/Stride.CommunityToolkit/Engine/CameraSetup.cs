@@ -6,7 +6,7 @@ namespace Stride.CommunityToolkit.Engine;
 
 /// <summary>
 /// The camera of a <see cref="SceneSetup"/>: its projection, where it starts, and whether it gets the camera
-/// controller. Built through <see cref="Perspective"/> or <see cref="Orthographic"/>, then <see cref="WithController"/>.
+/// controller. Choose <see cref="Perspective"/> or <see cref="Orthographic"/> and optionally call <see cref="WithController"/>.
 /// </summary>
 /// <param name="Projection">Perspective or orthographic.</param>
 /// <param name="Position">The initial position.</param>
@@ -25,6 +25,8 @@ public sealed record CameraSetup(CameraProjectionMode Projection, Vector3 Positi
     /// <summary>Whether the 3D controller puts its key help on the overlay at all. Defaults to <see langword="true"/>.</summary>
     public bool ShowHelp { get; init; } = true;
 
+    private Vector2? FitSize { get; init; }
+
     /// <summary>A perspective camera, at <see cref="CameraDefaults.Initial3DPosition"/> looking at the origin unless told otherwise.</summary>
     /// <param name="position">The initial position, or <see langword="null"/> for <see cref="CameraDefaults.Initial3DPosition"/>.</param>
     /// <param name="rotation">The initial rotation in degrees, <c>X = Yaw</c>, <c>Y = Pitch</c>, <c>Z = Roll</c>, or <see langword="null"/> for <see cref="CameraDefaults.Initial3DRotation"/>.</param>
@@ -38,24 +40,67 @@ public sealed record CameraSetup(CameraProjectionMode Projection, Vector3 Positi
     public static CameraSetup Orthographic(Vector3? position = null, Vector3? rotation = null, float? orthographicSize = null)
         => new(CameraProjectionMode.Orthographic, position ?? CameraDefaults.Initial2DPosition, rotation ?? CameraDefaults.Initial2DRotation, OrthographicSize: orthographicSize);
 
+    /// <summary>
+    /// Fits a rectangle centred on the orthographic camera in the game window, on setup and after each resize.
+    /// </summary>
+    /// <param name="worldSize">The width and height to keep in view, in world units along the camera's axes.</param>
+    /// <returns>A copy of this setup with the fit in place of any fixed <see cref="OrthographicSize"/>.</returns>
+    /// <remarks>
+    /// The fit takes precedence over <see cref="OrthographicSize"/>, even on a later <c>with</c> copy.
+    /// It preserves proportions and stops when the camera leaves the scene.
+    /// With a controller, pan and zoom remain available between resizes and H restores the starting position
+    /// and latest fit. If the fitted height exceeds the maximum, the wheel can zoom out to twice that height.
+    /// If it falls below the minimum, the wheel can zoom in to half that height. The configured limits stay unchanged.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">This camera uses perspective projection.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Either dimension is non-positive or non-finite.</exception>
+    public CameraSetup FitTo(Vector2 worldSize)
+    {
+        ValidateFitProjection();
+
+        if (!float.IsFinite(worldSize.X) || !float.IsFinite(worldSize.Y) || worldSize.X <= 0f || worldSize.Y <= 0f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(worldSize), worldSize, "Both dimensions must be finite and greater than zero.");
+        }
+
+        return this with { FitSize = worldSize, OrthographicSize = null };
+    }
+
     /// <summary>The same camera with the controller: the 3D one for a perspective camera, the 2D one for an orthographic camera.</summary>
     /// <param name="helpPosition">Where the 3D controller's key help goes; <see langword="null"/> leaves the overlay's own anchor.</param>
     /// <param name="showHelp"><see langword="false"/> keeps the 3D controller but puts no key help on the overlay.</param>
     public CameraSetup WithController(Anchor? helpPosition = null, bool showHelp = true) => this with { Controller = true, HelpPosition = helpPosition, ShowHelp = showHelp };
 
+    private void ValidateFitProjection()
+    {
+        if (Projection != CameraProjectionMode.Orthographic)
+        {
+            throw new InvalidOperationException("FitTo requires an orthographic camera. Start with CameraSetup.Orthographic().");
+        }
+    }
+
     internal Entity Apply(Game game)
     {
+        // A record copy can change the projection after FitTo.
+        if (FitSize.HasValue) ValidateFitProjection();
+
         var entity = game.Add3DCamera(Name, Position, Rotation, Projection);
 
         if (OrthographicSize is { } size)
             entity.Get<CameraComponent>().OrthographicSize = size;
 
-        if (!Controller) return entity;
+        if (Controller)
+        {
+            if (Projection == CameraProjectionMode.Orthographic)
+                entity.Add2DCameraController();
+            else
+                entity.Add3DCameraController(HelpPosition, showHelp: ShowHelp);
+        }
 
-        if (Projection == CameraProjectionMode.Orthographic)
-            entity.Add2DCameraController();
-        else
-            entity.Add3DCameraController(HelpPosition, showHelp: ShowHelp);
+        if (FitSize is { } worldSize)
+        {
+            new OrthographicCameraFit(worldSize).Attach(game, entity.Get<CameraComponent>());
+        }
 
         return entity;
     }

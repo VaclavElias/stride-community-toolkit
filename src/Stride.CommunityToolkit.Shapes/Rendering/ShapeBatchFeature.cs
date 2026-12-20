@@ -48,6 +48,9 @@ public sealed class ShapeBatchFeature : RootRenderFeature
     // Prepare, however many views draw the batch. Pruned in Flush when a batch drops its source.
     private readonly Dictionary<ShapeBatch, TexturedEffect> _textured = [];
 
+    // Skip the per-stage scan entirely when every batch uses the compositor's order.
+    private bool _hasOrderedBatches;
+
     // Every batch's records and points for the frame, one after another
     private readonly List<ShapeInstance> _instances = [];
     private readonly List<Vector2> _points = [];
@@ -118,10 +121,12 @@ public sealed class ShapeBatchFeature : RootRenderFeature
         _points.Clear();
         _spacePoints.Clear();
         _depthByView.Clear();
+        _hasOrderedBatches = false;
 
         foreach (var renderObject in RenderObjects)
         {
             var batch = (ShapeBatch)renderObject;
+            _hasOrderedBatches |= batch.Order != 0 && batch.Instances.Count > 0;
 
             // Where this batch's records and points start, for the shader to add to its indices
             batch.InstanceBase = _instances.Count;
@@ -140,6 +145,41 @@ public sealed class ShapeBatchFeature : RootRenderFeature
         Upload(context, ref _instanceBuffer!, CollectionsMarshal.AsSpan(_instances));
         Upload(context, ref _pointBuffer!, CollectionsMarshal.AsSpan(_points));
         Upload(context, ref _spacePointBuffer!, CollectionsMarshal.AsSpan(_spacePoints));
+    }
+
+    /// <inheritdoc/>
+    public override void Draw(RenderDrawContext context, RenderView renderView, RenderViewStage renderViewStage)
+    {
+        // Stride has sorted by distance. This hook still sees the entire stage before it is split into draw jobs.
+        if (_hasOrderedBatches)
+            OrderBatches(CollectionsMarshal.AsSpan(renderViewStage.SortedRenderNodes));
+    }
+
+    /// <summary>Stable insertion sort over just this feature's slots, usually a handful of batches.</summary>
+    internal void OrderBatches(Span<RenderNodeFeatureReference> nodes)
+    {
+        var first = 0;
+        while (first < nodes.Length && nodes[first].RootRenderFeature != this) first++;
+
+        for (var i = first + 1; i < nodes.Length; i++)
+        {
+            var node = nodes[i];
+            if (node.RootRenderFeature != this) continue;
+
+            var order = ((ShapeBatch)node.RenderObject).Order;
+            var destination = i;
+
+            for (var previous = i - 1; previous >= first; previous--)
+            {
+                if (nodes[previous].RootRenderFeature != this) continue;
+                if (((ShapeBatch)nodes[previous].RenderObject).Order <= order) break;
+
+                nodes[destination] = nodes[previous];
+                destination = previous;
+            }
+
+            if (destination != i) nodes[destination] = node;
+        }
     }
 
     /// <inheritdoc/>

@@ -23,8 +23,8 @@ using Stride.Input;
 // Each station appears twice: the panel alone, and the same panel with text on it. A light stripe
 // runs behind every cell, because a see-through panel over a flat background just looks darker.
 //
-// T opens the theme list; 1-5 pick one. The mouse wheel zooms and the right button pans - zoom in on
-// any station to see how little the borders, glows and dashes care about it.
+// T opens the theme list, 1 to 5 pick a theme and I toggles panel details. Pan with the right button.
+// Zoom in with the wheel to see how little the borders, glows and dashes change.
 
 const int Columns = 8;
 const int Rows = 6;
@@ -34,7 +34,8 @@ const float PanelWidth = 4.0f;
 const int FontPixels = 48;
 const float PanelHeight = 2.0f;
 
-// The whole grid framed at once
+// Leave a unit beyond the grid on each side for glows at the outer columns.
+const float ViewWidth = Columns * ColumnPitch + 2f;
 const float ViewHeight = 29f;
 
 // The grid sits low on purpose. The overlay is screen-space and lives in the top-right corner, so the
@@ -180,7 +181,7 @@ using var game = new Game();
 game.Run(new SceneSetup2D
 {
     ClearColor = new Color(6, 8, 14),
-    Camera = CameraSetup.Orthographic(orthographicSize: ViewHeight).WithController(),
+    Camera = CameraSetup.Orthographic().FitTo(new Vector2(ViewWidth, ViewHeight)).WithController(),
     // No ground and no physics: this is a gallery, and the default 2D ground would cut through it
     Ground = null,
     Resizable = true,
@@ -259,6 +260,7 @@ void Start(Scene scene)
 
     overlay.SectionGap = 0;
     overlay.AddSection("Panels", BuildOverlayLines);
+    overlay.AddCollapsibleSection("Details", "Panel details", Keys.I, PanelDetails, collapsed: true);
 }
 
 void Update(Scene scene, GameTime gameTime)
@@ -574,10 +576,12 @@ Vector3 CellCenter(int station, bool withText)
 IReadOnlyList<TextElement> BuildOverlayLines() =>
 [
     .. themeMenu?.GetLines() ?? [],
-    new(""),
     new("Mouse wheel", "Zoom", Color.Gold),
-    new(""),
     new(hoveredPanel is { } hovered ? $"Under the mouse: panel {hovered.Number}" : "Under the mouse: nothing", Color.LightGray),
+];
+
+static IReadOnlyList<TextElement> PanelDetails() =>
+[
     new("Panels: ShapeBatch, one draw call for all 48", Color.LightGreen),
     new("Upper row of each pair is the panel alone", Color.LightGray),
     new("Corner numbers match the stations array in Program.cs", Color.LightGray),
@@ -611,6 +615,7 @@ description:
     alfu barvy, průhlednost, záři, zarovnání a systémová písma. Pět motivů lze přepínat za běhu.
 concepts:
   - Panels with ShapeBatch - border, fill, glow, dashes, gradient and opacity as captured state
+  - Fitting all eight columns with FitTo while keeping manual zoom and reset
   - A fill colour of its own versus a fill derived from the outline colour
   - Showing transparency honestly by drawing a stripe behind every panel
   - Dashes on rings and lines, animated by advancing the phase

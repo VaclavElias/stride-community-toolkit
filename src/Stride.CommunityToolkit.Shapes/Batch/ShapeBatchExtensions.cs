@@ -40,15 +40,37 @@ public static class ShapeBatchExtensions
     /// before UI and debug text - or, with <paramref name="afterPostEffects"/>, in the UI stage
     /// after the post effects. Call after the graphics compositor exists (from the Start callback).
     /// Calling this more than once adds another independent batch, which is how you get depth-tested
-    /// and overlay shapes in the same scene. Batches in the same stage draw in the order they were
-    /// added, the later one on top. The first batch registers as the service that
-    /// <see cref="ShapeComponent"/> draws through. A scene that never calls this still draws its
-    /// components: the processor registers a depth-tested batch of its own the first time it needs one.
+    /// and overlay shapes in the same scene. The default <see cref="ShapeBatch.Order"/> is zero.
+    /// With the default bounds and sort keys, batches with the same order in one stage draw in the order
+    /// you add them, the last on top. In the toolkit's transparent stage they follow other transparent objects.
+    /// The first batch registers as the service that <see cref="ShapeComponent"/> draws through.
+    /// Without a registered batch, the component processor creates its own depth-tested batch on first use.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The game has no graphics compositor, no scene instance yet, or a compositor with no "Transparent" render stage.</exception>
     public static ShapeBatch AddShapeBatch(this IGame game, bool depthTest = false, IComputeColor? fill = null, bool afterPostEffects = false)
+        => game.AddShapeBatch(0, depthTest, fill, afterPostEffects);
+
+    /// <summary>Registers a batch at a specific draw order within its view and render stage.</summary>
+    /// <param name="game">The game whose compositor to modify.</param>
+    /// <param name="order">
+    /// Lower values draw first. Use a negative value to draw behind default batches, a positive one to draw
+    /// over them. Equal values keep the compositor's order. Change it later with <see cref="ShapeBatch.Order"/>.
+    /// </param>
+    /// <param name="depthTest">Whether scene geometry can occlude these shapes.</param>
+    /// <param name="fill">A shared fill source for the batch, or <see langword="null"/> for plain fills.</param>
+    /// <param name="afterPostEffects">Use the UI stage when available, without tone mapping or depth testing.</param>
+    /// <returns>The batch to submit shapes to each frame.</returns>
+    /// <remarks>
+    /// As with <see cref="AddShapeBatch(IGame, bool, IComputeColor, bool)"/>, the first registered batch
+    /// is the default for shape components, regardless of its draw order.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">The game has no compositor, scene instance or transparent stage.</exception>
+    // Keep AddShapeBatch(default) bound to the original depthTest overload.
+    [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+    public static ShapeBatch AddShapeBatch(this IGame game, int order, bool depthTest = false, IComputeColor? fill = null, bool afterPostEffects = false)
     {
         var batch = Create(game, depthTest, fill, afterPostEffects);
+        batch.Order = order;
 
         // Expose the first batch to ShapeProcessor and anything else that wants to draw. After the
         // registration, so a batch that could not be registered is never the default
@@ -100,9 +122,8 @@ public static class ShapeBatchExtensions
     /// <summary>
     /// Puts a batch into rendering for a scene: the render feature into the render system, if it is
     /// not there yet, and the batch into the visibility group that pairs the scene with that render
-    /// system. What <see cref="AddShapeBatch"/> does for a game, and what <see cref="ShapeProcessor"/>
-    /// does for itself where nothing called <see cref="AddShapeBatch"/> - Game Studio's scene editor
-    /// among them.
+    /// system. Shared by <see cref="AddShapeBatch(IGame, bool, IComputeColor, bool)"/> and
+    /// <see cref="ShapeProcessor"/>, which registers its own batch in Game Studio's scene editor.
     /// </summary>
     /// <exception cref="InvalidOperationException">The render system has no "Transparent" render stage.</exception>
     internal static void Register(SceneInstance sceneInstance, RenderSystem renderSystem, ShapeBatch batch)
@@ -152,7 +173,7 @@ public static class ShapeBatchExtensions
     /// can be added again later.
     /// </summary>
     /// <param name="game">The game the batch was added to.</param>
-    /// <param name="batch">The batch <see cref="AddShapeBatch"/> returned.</param>
+    /// <param name="batch">The batch <see cref="AddShapeBatch(IGame, bool, IComputeColor, bool)"/> returned.</param>
     public static void RemoveShapeBatch(this IGame game, ShapeBatch batch)
     {
         ArgumentNullException.ThrowIfNull(game);

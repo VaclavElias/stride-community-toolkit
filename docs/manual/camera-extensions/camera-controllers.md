@@ -63,6 +63,10 @@ Three defaults to know:
 - **Drag is cursor-locked.** A drag moves the world by exactly the cursor's movement in world units.
   There is no speed to tune, and <kbd>Shift</kbd> has no effect on it.
 
+To frame a playfield at startup and on resize, use
+[`CameraSetup.Orthographic().FitTo(worldSize).WithController()`](../code-only/scene-setup.md#fit-a-playfield-to-the-window).
+The fit updates the current zoom, smoothing target and `DefaultOrthographicSize` together.
+
 ### Optional behaviours
 
 All off unless stated, and all plain properties on the script:

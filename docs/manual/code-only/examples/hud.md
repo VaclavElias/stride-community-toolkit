@@ -20,6 +20,7 @@ The `Program.cs` file shows how to:
 
 - Splitting a HUD into one widget per file, each drawing inside the rectangle it is given
 - A shared widget layout with skin-specific spacing, typography, frames and dials
+- FitTo keeps the whole cockpit in view on resize and batch order puts scenery behind the instruments
 - An immediate-mode canvas - labels created on first use and hidden when not drawn
 - Hover and click through ShapeBatch picking - tag a shape, ask the batch what is under the pointer
 - Invisible tagged discs as hit areas for small things
@@ -37,4 +38,4 @@ The `Program.cs` file shows how to:
 
 View on [GitHub](https://github.com/stride3d/stride-community-toolkit/tree/main/examples/code-only/E03_2D_HUD).
 
-[!code-csharp[](../../../../examples/code-only/E03_2D_HUD/Program.cs?start=1&end=203)]
+[!code-csharp[](../../../../examples/code-only/E03_2D_HUD/Program.cs?start=1&end=198)]

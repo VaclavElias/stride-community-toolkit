@@ -12,7 +12,7 @@ public enum Side
 
 /// <summary>
 /// The court's measures, in world units, and the two events the scripts talk through. The camera
-/// shows 10 units of height, so the court fills a 16:9 window with a little room around it.
+/// shows the full width and at least 10 units of height to leave room for the message below the court.
 /// </summary>
 public static class Court
 {

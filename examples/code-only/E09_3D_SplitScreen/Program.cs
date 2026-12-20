@@ -32,6 +32,7 @@ var players = new Entity[2];
 var cameras = new Entity[2];
 var feeds = new RenderTextureCamera[2];
 var batches = new ShapeBatch[2];
+ShapeBatch divider = null!;
 Color[] colours = [new(90, 190, 255), new(255, 150, 90)];
 var vertical = false;
 
@@ -63,6 +64,10 @@ void Start(Scene scene)
         batches[i].Screen = true;
     }
 
+    // The seam belongs to the whole window. Its order puts it over both feeds.
+    divider = game.AddShapeBatch(order: 10, afterPostEffects: true);
+    divider.Screen = true;
+
     TextOverlay.GetOrCreate(game).AddSection("Split screen", BuildOverlayLines);
 }
 
@@ -78,6 +83,12 @@ void Update(Scene scene, GameTime time)
         FollowPlayer(i);
         DrawFeed(i);
     }
+
+    var size = divider.ScreenSize;
+    divider.DrawPixelLine(
+        vertical ? new Vector3(0f, size.Y * 0.5f, 0f) : new Vector3(size.X * 0.5f, 0f, 0f),
+        vertical ? new Vector3(size.X, size.Y * 0.5f, 0f) : new Vector3(size.X * 0.5f, size.Y, 0f),
+        3f, new Color(20, 20, 24));
 }
 
 /// <summary>A capsule with a nose, so the way it faces is visible from behind.</summary>
@@ -127,7 +138,7 @@ void FollowPlayer(int index)
     camera.LookAt(player.Position + forward * 2f + Vector3.UnitY * 0.8f);
 }
 
-/// <summary>The feed's half of the window: a screen-space rectangle filled with its texture, plus a divider on the seam.</summary>
+/// <summary>The feed's half of the window: a screen-space rectangle filled with its texture.</summary>
 void DrawFeed(int index)
 {
     var batch = batches[index];
@@ -142,17 +153,6 @@ void DrawFeed(int index)
     feeds[index].Camera.AspectRatio = half.X / half.Y;
 
     batch.DrawRectangle(new Vector3(centre, 0f), Vector3.UnitX, Vector3.UnitY, half, Color.White);
-
-    // The seam: a dark line between the two pictures, drawn by whichever batch is drawn second
-    if (index == 1)
-    {
-        batch.Textured = false;
-        batch.DrawPixelLine(
-            vertical ? new Vector3(0f, size.Y * 0.5f, 0f) : new Vector3(size.X * 0.5f, 0f, 0f),
-            vertical ? new Vector3(size.X, size.Y * 0.5f, 0f) : new Vector3(size.X * 0.5f, size.Y, 0f),
-            3f, new Color(20, 20, 24));
-        batch.Textured = true;
-    }
 }
 
 /// <summary>A ground, a ring of pillars round the track and a few blocks inside it, so the feeds have something to pass.</summary>
@@ -218,7 +218,7 @@ description:
 concepts:
   - One render-texture camera per player, placed behind it every frame
   - A screen-space rectangle filled with a feed's texture, one ShapeBatch per feed, with the camera's aspect following the rectangle
-  - The split as geometry, side by side or top and bottom by a key
+  - The split as geometry, with a separate batch ordered above both halves for the divider
   - Halves drawn after the post effects, out of the feeds' sight, with a tone map on each feed
   - "Using helpers: SceneSetup3D, UseBepu, UseSkybox, CreatePrimitive, CreateMaterial, AddRenderTextureCamera, FillWith, FaceDirection, LookAt, TextOverlay"
 tags:

@@ -36,7 +36,7 @@ using var game = new Game();
 game.Run(new SceneSetup2D
 {
     ClearColor = court,
-    Camera = CameraSetup.Orthographic(orthographicSize: 10f),
+    Camera = CameraSetup.Orthographic().FitTo(new Vector2(Court.HalfWidth * 2f, 10f)),
     Ground = null,
     WindowTitle = "Pong - Stride Community Toolkit",
     Resizable = true,
@@ -87,9 +87,8 @@ void Start(Scene scene)
 
     scene.Entities.Add(new Entity("Referee") { referee });
 
-    // The keys are shown over the demo and fold away to one line when a match starts, so they do
-    // not cover the score. F1 brings them back
-    keys = TextOverlay.GetOrCreate(game).AddSection("Pong", () =>
+    // Keep the score clear even in a narrow window. F1 opens the full list of controls.
+    keys = TextOverlay.GetOrCreate(game).AddCollapsibleSection("Pong", "Controls (one player)", Keys.F1, () =>
     [
         new(["W", "S"], "Left paddle", Color.Gold),
         new(["Up", "Down"], "Right paddle, with two players", Color.Gold),
@@ -99,10 +98,7 @@ void Start(Scene scene)
         new($"First to {Court.WinningScore} wins", Color.LightGreen),
         new("Hit the ball with the end of the paddle", Color.LightGray),
         new("for a steep return.", Color.LightGray),
-    ]);
-
-    keys.Title = "Keys";
-    keys.ToggleKey = Keys.F1;
+    ], collapsed: true);
 
     Entity Rectangle(string name, Vector2 size, Vector3 position, Material fill)
     {
@@ -134,7 +130,11 @@ void Start(Scene scene)
 
 void Update(Scene scene, GameTime time)
 {
-    if (game.Input.IsKeyPressed(Keys.P)) referee.TwoPlayers = !referee.TwoPlayers;
+    if (game.Input.IsKeyPressed(Keys.P))
+    {
+        referee.TwoPlayers = !referee.TwoPlayers;
+        keys.Title = referee.TwoPlayers ? "Controls (two players)" : "Controls (one player)";
+    }
 
     // Once, when the first match starts
     if (referee.InMatch && !foldedKeys)
@@ -172,6 +172,7 @@ concepts:
   - A bounce without a physics engine - reflecting a velocity, and testing the crossing of a line so a fast ball cannot skip through a paddle
   - A computer player that can be beaten
   - Score and messages as WorldTextComponent
+  - Keeping both paddles in view on resize with FitTo and no camera controller
 tags:
   - 2D
   - Game

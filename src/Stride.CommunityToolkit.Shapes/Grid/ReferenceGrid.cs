@@ -141,13 +141,12 @@ public sealed class ReferenceGrid : SyncScript
     public override void Start()
     {
         // Batches of the grid's own. The world one is depth tested, so the scene hides the lines
-        // behind it; the other draws over everything, after the post effects
+        // behind it. The screen batch draws after post effects.
         var world = ShapeBatchExtensions.Create(Game, depthTest: true, fill: null, afterPostEffects: false);
         var overlay = ShapeBatchExtensions.Create(Game, depthTest: false, fill: null, afterPostEffects: true);
 
-        // Batches in one stage draw in the order they were made. The screen grid is a ruler laid
-        // over the picture, so its batch sorts last whenever a game makes its own batches
-        overlay.StateSortKey = uint.MaxValue;
+        // The screen grid lies over the picture. Leave the last order for the screen fade.
+        overlay.Order = int.MaxValue - 1;
 
         _canvas = new GridCanvas(this, world, overlay, Entity);
 

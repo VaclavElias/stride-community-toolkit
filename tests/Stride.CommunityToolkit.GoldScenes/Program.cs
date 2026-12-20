@@ -17,6 +17,7 @@ var scenes = new Dictionary<string, Func<IGoldScene>>
 {
     ["shapes-2d"] = () => new Shapes2DScene(),
     ["shapes-angular"] = () => new AngularGradientScene(),
+    ["shapes-order"] = () => new ShapeOrderScene(),
     ["shapes-3d"] = () => new Shapes3DScene(),
     ["text"] = () => new TextScene(),
     ["debug-shapes"] = () => new DebugShapesScene(),

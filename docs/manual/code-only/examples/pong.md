@@ -18,6 +18,7 @@ The `Program.cs` file shows how to:
 - A bounce without a physics engine - reflecting a velocity, and testing the crossing of a line so a fast ball cannot skip through a paddle
 - A computer player that can be beaten
 - Score and messages as WorldTextComponent
+- Keeping both paddles in view on resize with FitTo and no camera controller
 
 ![Game - Pong](media/pong.webp)
 
