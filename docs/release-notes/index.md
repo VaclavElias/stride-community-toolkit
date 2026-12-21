@@ -26,7 +26,7 @@ The toolkit moves faster than the Stride Game Engine, so expect frequent release
 
 | Before | After | Note |
 |---|---|---|
-| A UI batch added after the fade could draw over it. | The fade covers default-order UI batches regardless of creation order. The debug grid stays visible. | Set `fade.Order = 100` and use [a higher UI order](../manual/rendering/shape-batch.md#keep-a-loading-indicator-visible) for a persistent overlay. |
+| A UI batch added after the fade could draw over it. | The fade covers default-order UI batches regardless of creation order. The debug grid stays visible. | Use [`order: fade.Order + 10`](../manual/rendering/shape-batch.md#keep-a-loading-indicator-visible) for a persistent overlay. The fade defaults to 1000 and the screen grid lines to 2000. |
 
 ### 🎉 New Features
 
@@ -34,8 +34,8 @@ The toolkit moves faster than the Stride Game Engine, so expect frequent release
 
 | Before | After | Note |
 |---|---|---|
-| A fixed view height could crop the sides of a playfield on narrow windows. | [`CameraSetup.Orthographic().FitTo(worldSize)`](../manual/code-only/scene-setup.md#fit-a-playfield-to-the-window) keeps both dimensions in view. | Change `OrthographicCameraFit.WorldSize` at runtime or add the script in Game Studio. `CameraSetup.FitSize` exposes the original request. |
-| The controller could ease back after a game set the view height. | `Basic2DCameraController.SetZoom(height)` sets the view and smoothing target together. | Resizing preserves relative zoom. H restores the latest fit. An out-of-range fit [extends the wheel range](../manual/camera-extensions/camera-controllers.md) temporarily. |
+| A fixed view height could crop the sides of a playfield on narrow windows. | [`CameraSetup.Orthographic().FitTo(worldSize)`](../manual/code-only/scene-setup.md#fit-a-playfield-to-the-window) keeps both dimensions in view. | Use `OrthographicCameraFit` from `Stride.CommunityToolkit.Scripts` to change `WorldSize` at runtime or add the script in Game Studio. `CameraSetup.FitSize` exposes the original request. |
+| The controller could ease back after a game set the view height. | `Basic2DCameraController.SetZoom(height)` sets the view and smoothing target together. | Resizing preserves relative zoom. H restores the latest fit. An extreme fit can [extend the wheel range](../manual/camera-extensions/camera-controllers.md). Beyond a limit, the wheel can only move back towards the range. |
 
 #### Order shape batches
 
@@ -65,7 +65,7 @@ The toolkit moves faster than the Stride Game Engine, so expect frequent release
 
 | Before | After | Note |
 |---|---|---|
-| Narrow windows could crop Pong's paddles or the outer Panels columns. | Pong, Panels and Ship HUD use `FitTo`. | Press I in Panels for details above the pointer status. Pong leaves a side margin and shows its controls until the first match. F1 opens them again. |
+| Narrow windows could crop Pong's paddles or the outer Panels columns. | Pong, Panels and Ship HUD use `FitTo`. | Press I in Panels for details above the pointer status. Pong leaves a side margin and folds its controls at the first match. F1 folds or expands the list. F4 hides or restores all help. |
 | The gallery used depth testing to compare two rings. | Station 21 shows depth testing. Press O at station 28 to swap the order of two translucent discs. | The order change affects only those discs. Split Screen also draws its divider in a separate batch above both feeds. |
 
 #### Ship HUD flight deck

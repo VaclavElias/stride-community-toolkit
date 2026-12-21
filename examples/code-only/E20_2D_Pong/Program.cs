@@ -87,18 +87,21 @@ void Start(Scene scene)
 
     scene.Entities.Add(new Entity("Referee") { referee });
 
-    // Show the controls during the demo. F1 opens them again during play.
+    // F1 folds the controls. The shared overlay handles F4 even when the controls are folded.
     var overlay = TextOverlay.GetOrCreate(game);
-    overlay.BackgroundColor = new Color(8, 12, 20, 236);
+    overlay.BackgroundColor = new Color(8, 12, 20, 200);
+    overlay.BackgroundPadding = new Vector2(3f, 0f);
+
     keys = overlay.AddCollapsibleSection("Pong", "1 player controls", Keys.F1, () =>
     [
         new(["W", "S"], "Left paddle", Color.Gold),
         new(["Up", "Down"], "Player 2", Color.Gold),
         new("P", referee.TwoPlayers ? "Play solo" : "Add player 2", Color.Gold),
         new("Space", "Play or serve", Color.Gold),
+        new("F4", "Hide / show help", Color.Gold),
         new(""),
         new($"First to {Court.WinningScore} wins", Color.LightGreen),
-        new("Hit near either end", Color.LightGray),
+        new("Hit a paddle tip", Color.LightGray),
         new("for a steep return.", Color.LightGray),
     ], collapsed: false);
 
@@ -175,6 +178,7 @@ concepts:
   - A computer player that can be beaten
   - Score and messages as WorldTextComponent
   - Keeping both paddles in view on resize with FitTo and no camera controller
+  - Press F1 to fold or expand the controls and F4 to hide or restore all help
 tags:
   - 2D
   - Game

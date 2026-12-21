@@ -80,14 +80,15 @@ public class ShapeBatchOrderGameTests
             await WaitForRegistration();
             var grid = Assert.Single(Overlays());
             var transition = game.AddScreenFade();
-            Assert.InRange(transition.Order, 1, grid.Order - 1);
+            Assert.Equal(1_000, transition.Order);
+            Assert.Equal(2_000, grid.Order);
 
             transition.Order = 100;
             await WaitForRegistration();
             var fade = Assert.Single(Overlays(), batch => batch != grid);
             Assert.Equal(100, fade.Order);
 
-            var hud = game.AddShapeBatch(default, afterPostEffects: true, order: 110);
+            var hud = game.AddShapeBatch(default, afterPostEffects: true, order: transition.Order + 10);
             Assert.True(hud.Order > fade.Order);
             transition.Cut(covered: true);
             transition.Order = 120;

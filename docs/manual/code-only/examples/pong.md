@@ -19,9 +19,10 @@ The `Program.cs` file shows how to:
 - A computer player that can be beaten
 - Score and messages as WorldTextComponent
 - Keeping both paddles in view on resize with FitTo and no camera controller
+- Press F1 to fold or expand the controls and F4 to hide or restore all help
 
 ![Game - Pong](media/pong.webp)
 
 View on [GitHub](https://github.com/stride3d/stride-community-toolkit/tree/main/examples/code-only/E20_2D_Pong).
 
-[!code-csharp[](../../../../examples/code-only/E20_2D_Pong/Program.cs?start=1&end=147)]
+[!code-csharp[](../../../../examples/code-only/E20_2D_Pong/Program.cs?start=1&end=150)]

@@ -73,9 +73,9 @@ void Start(Scene scene)
     batches = new GalleryBatches(
         Scene: game.AddShapeBatch(depthTest: true),
         Overlay: game.AddShapeBatch(order: 10),
-        // Only the order exhibit uses these two batches. O leaves every other station alone.
-        Cyan: game.AddShapeBatch(depthTest: true),
-        Pink: game.AddShapeBatch(depthTest: true, order: 1),
+        // Keep both discs between the scene (0) and overlay (10) as pink moves past cyan.
+        Cyan: game.AddShapeBatch(depthTest: true, order: 2),
+        Pink: game.AddShapeBatch(depthTest: true, order: 3),
         Pictures: pictures,
         Stripes: stripes,
         Stripe: stripes.FillWith(picture, scale: new Vector2(4f, 1f), addressMode: TextureAddressMode.Wrap),
@@ -129,7 +129,12 @@ void HandleInput()
     if (game.Input.IsKeyPressed(Keys.Home)) gallery.GoHome();
     if (game.Input.IsKeyPressed(Keys.Tab)) gallery.Solo = !gallery.Solo;
     if (game.Input.IsKeyPressed(Keys.T)) depthTested = !depthTested;
-    if (AtBatchOrder() && game.Input.IsKeyPressed(Keys.O)) batches.Pink.Order = -batches.Pink.Order;
+
+    if (AtBatchOrder() && game.Input.IsKeyPressed(Keys.O))
+    {
+        var cyan = batches.Cyan.Order;
+        batches.Pink.Order = batches.Pink.Order > cyan ? cyan - 1 : cyan + 1;
+    }
 
     if (game.Input.IsKeyPressed(Keys.L))
     {
@@ -190,7 +195,7 @@ IReadOnlyList<TextElement> BuildOverlayLines()
 
     if (AtBatchOrder())
     {
-        lines.Add(new("O", batches.Pink.Order > 0 ? "Swap order (pink on top)" : "Swap order (cyan on top)", Color.Gold));
+        lines.Add(new("O", batches.Pink.Order > batches.Cyan.Order ? "Swap order (pink on top)" : "Swap order (cyan on top)", Color.Gold));
     }
 
     lines.Add(new(""));

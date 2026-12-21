@@ -1,4 +1,5 @@
 using Stride.CommunityToolkit.Rendering;
+using Stride.CommunityToolkit.Scripts;
 using Stride.Engine;
 using Stride.Engine.Processors;
 

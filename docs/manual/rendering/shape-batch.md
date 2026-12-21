@@ -382,16 +382,16 @@ and `IsRunning` say where it is. `E02_3D_SceneSwitching` changes rooms under it.
 
 ### Keep a loading indicator visible
 
-By default the fade covers ordinary UI batches and the [screen grid](reference-grid.md) remains
-visible for debugging. To draw a loading indicator above a fade, give its batch a higher order in
-the same view and stage. You can change `fade.Order` during a transition.
+The fade defaults to order 1000. It covers ordinary UI batches (0) and leaves the
+[screen grid](reference-grid.md) lines (2000) visible for debugging. To keep a loading indicator
+visible, give its batch a higher order than the fade in the same view and stage.
 
 ```csharp
 var fade = game.AddScreenFade();
-fade.Order = 100;
-var loading = game.AddShapeBatch(afterPostEffects: true, order: 110);
+var loading = game.AddShapeBatch(afterPostEffects: true, order: fade.Order + 10);
 ```
 
+Here the loading batch starts at 1010. Changing `fade.Order` during a transition moves only the fade.
 Use distinct orders for layers whose relationship matters. All values are available to the game.
 Text overlays render separately. Hide the grid and any overlay text for a completely black screen.
 

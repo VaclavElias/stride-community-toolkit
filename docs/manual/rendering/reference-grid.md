@@ -100,9 +100,9 @@ Remarks:
 - On the ground plane the grid does not extend beyond `Extent`.
 - The grid draws with two batches of its own. It does not become the batch that `ShapeComponent` draws
   through, and it does not change the state of any batch you created.
-- The screen grid's lines draw above batches at the default [draw order](shape-batch.md#order-overlapping-batches).
-  By default, both the lines and the labels stay visible during a [fade](shape-batch.md#fade-and-wipe).
-  Higher orders can cover the lines. The numbers and cursor readout draw separately as text.
+- The screen grid's lines draw at [order 2000](shape-batch.md#order-overlapping-batches), above
+  ordinary UI batches (0) and the default [fade](shape-batch.md#fade-and-wipe) (1000). A higher
+  order can cover the lines. The numbers and cursor readout draw separately as text.
   Set `grid.Visible = false` to hide the entire grid.
 
 ## See also

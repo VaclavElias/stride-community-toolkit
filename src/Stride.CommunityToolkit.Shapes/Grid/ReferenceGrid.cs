@@ -30,6 +30,10 @@ namespace Stride.CommunityToolkit.Shapes;
 /// and 5, unless <see cref="MajorStep"/> fixes it.
 /// </para>
 /// <para>
+/// Screen grid lines draw at order 2000, above the default <see cref="ScreenFade.Order"/> of 1000.
+/// Labels and the cursor readout draw separately as text.
+/// </para>
+/// <para>
 /// Add one with <c>game.AddGrid()</c>. <see cref="ToggleKey"/> steps through off, world and screen;
 /// <see cref="Cycle"/>, <see cref="Visible"/> and <see cref="Space"/> do the same from code.
 /// </para>

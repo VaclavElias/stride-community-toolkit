@@ -1,8 +1,8 @@
-using Stride.CommunityToolkit.Scripts;
+using Stride.CommunityToolkit.Engine;
 using Stride.Engine;
 using Stride.Engine.Processors;
 
-namespace Stride.CommunityToolkit.Engine;
+namespace Stride.CommunityToolkit.Scripts;
 
 /// <summary>
 /// Fits a rectangle centred on the entity's orthographic camera to the main game window.

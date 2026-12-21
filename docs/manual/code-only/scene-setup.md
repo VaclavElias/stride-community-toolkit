@@ -103,10 +103,13 @@ high, then resize to a window where the full fit is 12 units high, the view beco
 Press <kbd>H</kbd> to return to the starting position and the latest full fit.
 
 `CameraSetup.FitSize` gives you the original rectangle. To change it at run time, get the
-`OrthographicCameraFit` script that `FitTo` adds to the camera entity. You can also add
-**Orthographic Camera Fit** to an orthographic camera in Game Studio under **Camera**.
+`OrthographicCameraFit` script that `FitTo` adds to the camera entity. In Game Studio, add
+**Orthographic Camera Fit** under **Camera** and enter a positive width and height in **World Size**.
+An invalid edit leaves the last valid size in place.
 
 ```csharp
+using Stride.CommunityToolkit.Scripts;
+
 var fit = camera.Entity.Get<OrthographicCameraFit>();
 fit.WorldSize = new Vector2(48f, 27f);
 ```

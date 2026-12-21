@@ -1,4 +1,3 @@
-using Stride.CommunityToolkit.Engine;
 using Stride.CommunityToolkit.Input;
 using Stride.CommunityToolkit.Rendering;
 using Stride.CommunityToolkit.Rendering.Overlay;
@@ -490,7 +489,8 @@ public class Basic2DCameraController : SyncScript
 
     /// <summary>
     /// Sets the visible height immediately, including the smoothing target. Keeps the current position,
-    /// reset size and wheel limits. Smaller heights zoom in.
+    /// reset size and wheel limits. Smaller heights zoom in. Outside the wheel range, scrolling
+    /// can move the view back towards that range one step at a time.
     /// </summary>
     /// <param name="orthographicSize">A finite, positive height in world units.</param>
     /// <exception cref="ArgumentOutOfRangeException">The height is non-positive or non-finite.</exception>
@@ -528,7 +528,7 @@ public class Basic2DCameraController : SyncScript
         float Scale(float size) => (float)Math.Clamp((double)size * height / previous, float.Epsilon, float.MaxValue);
     }
 
-    /// <summary>Allows a factor of two beyond an out-of-range fit without changing the game's limits on resize.</summary>
+    /// <summary>Applies the wheel limits for the current fit without changing the configured bounds.</summary>
     internal float StepZoom(float size, float wheel)
     {
         var min = MinOrthographicSize;
@@ -540,7 +540,9 @@ public class Basic2DCameraController : SyncScript
             if (fit > max) max = Math.Min(float.MaxValue, fit * 2f);
         }
 
-        return CameraMath.StepZoom(size, wheel, ZoomStep, min, max);
+        // A resize or SetZoom can leave the view beyond a limit. Allow a gradual return from
+        // the current size, and hold it there if the user scrolls further out of range.
+        return CameraMath.StepZoom(size, wheel, ZoomStep, Math.Min(min, size), Math.Max(max, size));
     }
 
     /// <summary>

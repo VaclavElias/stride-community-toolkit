@@ -77,6 +77,12 @@ If it falls below `MinOrthographicSize`, the wheel can zoom in to half that heig
 values stay unchanged. Their normal range applies again when the fit returns inside it or you
 disable or remove the fit script.
 
+A resize or `SetZoom` can put the view outside the current wheel limits. Scrolling further past
+a limit holds the view steady. Scroll the other way to return one normal step at a time. For
+example, if a resize takes the height from 100 to 120 and the maximum stays at 100, zooming out
+holds at 120. With the default step, zooming in takes the height to about 109.1, then 99.2.
+Zooming out again stops at 100.
+
 ### Optional behaviours
 
 All off unless stated, and all plain properties on the script:

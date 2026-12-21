@@ -41,8 +41,9 @@ public sealed class ScreenFade : SyncScript
     public Color Color { get; set; } = Color.Black;
 
     /// <summary>
-    /// Draw order among shape batches in the same view and stage. Defaults to above ordinary batches
-    /// and below the screen grid. Set a higher order on a UI batch to keep it visible through a fade.
+    /// Draw order among shape batches in the same view and stage. Defaults to 1000, above ordinary
+    /// batches (0) and below the screen grid lines (2000). Give a UI batch a higher order than the
+    /// fade to keep it visible.
     /// Changing this value applies on the next draw, including during a transition.
     /// </summary>
     public int Order
