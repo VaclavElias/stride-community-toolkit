@@ -19,9 +19,9 @@ public class OrthographicCameraFitTests
     public void FitKeepsBothDimensionsVisible(int width, int height, float expected)
     {
         var camera = Camera();
-        var fit = new OrthographicCameraFit(new Vector2(33.4f, 19f));
+        var fit = Fit(camera, new Vector2(33.4f, 19f));
 
-        fit.Resize(camera, new Int2(width, height));
+        fit.Resize(new Int2(width, height));
 
         Assert.Equal(expected, camera.OrthographicSize, 4);
     }
@@ -34,6 +34,8 @@ public class OrthographicCameraFitTests
 
         Assert.Equal(42f, setup.OrthographicSize);
         Assert.Null(fitted.OrthographicSize);
+        Assert.Null(setup.FitSize);
+        Assert.Equal(new Vector2(16f, 10f), fitted.FitSize);
         Assert.True(fitted.Controller);
         Assert.Equal(setup.WithController().FitTo(new Vector2(16f, 10f)), fitted);
     }
@@ -52,22 +54,23 @@ public class OrthographicCameraFitTests
     public void RejectsInvalidDimensions(float width, float height)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => CameraSetup.Orthographic().FitTo(new Vector2(width, height)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OrthographicCameraFit { WorldSize = new Vector2(width, height) });
     }
 
     [Fact]
     public void AFixedCourtWithoutAControllerFitsAfterRestoringTheWindow()
     {
         var camera = Camera();
-        var fit = new OrthographicCameraFit(new Vector2(16f, 10f));
+        var fit = Fit(camera, new Vector2(16f, 10f));
 
-        fit.Resize(camera, new Int2(1600, 900));
+        fit.Resize(new Int2(1600, 900));
         Assert.Equal(10f, camera.OrthographicSize);
 
-        fit.Resize(camera, new Int2(0, 900));
-        fit.Resize(camera, new Int2(800, 0));
+        fit.Resize(new Int2(0, 900));
+        fit.Resize(new Int2(800, 0));
         Assert.Equal(10f, camera.OrthographicSize);
 
-        fit.Resize(camera, new Int2(800, 600));
+        fit.Resize(new Int2(800, 600));
         Assert.Equal(12f, camera.OrthographicSize);
     }
 
@@ -75,13 +78,13 @@ public class OrthographicCameraFitTests
     public void ACustomProjectionAspectTakesPrecedenceOverTheWindow()
     {
         var camera = Camera();
-        var fit = new OrthographicCameraFit(new Vector2(16f, 10f));
+        var fit = Fit(camera, new Vector2(16f, 10f));
         var size = new Int2(1600, 900);
 
-        fit.Resize(camera, size);
+        fit.Resize(size);
         camera.UseCustomAspectRatio = true;
         camera.AspectRatio = 1f;
-        fit.Resize(camera, size);
+        fit.Resize(size);
 
         Assert.Equal(16f, camera.OrthographicSize);
     }
@@ -94,22 +97,21 @@ public class OrthographicCameraFitTests
         var camera = Camera();
         var controller = camera.Entity.Add2DCameraController();
         controller.EnableSmoothing = smooth;
-        var fit = new OrthographicCameraFit(new Vector2(16f, 10f));
+        var fit = Fit(camera, new Vector2(16f, 10f));
 
-        fit.Resize(camera, new Int2(1600, 900));
-        controller.SetZoom(camera, 6f);
-        fit.Resize(camera, new Int2(1600, 900));
+        fit.Resize(new Int2(1600, 900));
+        controller.SetZoom(6f);
+        fit.Resize(new Int2(1600, 900));
         Assert.Equal(6f, camera.OrthographicSize);
 
-        // A change of pixel size counts even when the aspect stays the same.
-        fit.Resize(camera, new Int2(1280, 720));
-        Assert.Equal(10f, camera.OrthographicSize);
+        fit.Resize(new Int2(1280, 720));
+        Assert.Equal(6f, camera.OrthographicSize);
 
-        fit.Resize(camera, new Int2(800, 600));
+        fit.Resize(new Int2(800, 600));
         if (smooth) controller.ApplySmoothMovement(camera, 0.05f);
-        Assert.Equal(12f, camera.OrthographicSize);
+        Assert.Equal(7.2f, camera.OrthographicSize, 5);
 
-        controller.SetZoom(camera, 9f);
+        controller.SetZoom(9f);
         controller.ResetCameraToDefault(camera);
         if (smooth) controller.ApplySmoothMovement(camera, 0.05f);
         Assert.Equal(12f, camera.OrthographicSize);
@@ -123,9 +125,9 @@ public class OrthographicCameraFitTests
     {
         var camera = Camera();
         var controller = camera.Entity.Add2DCameraController();
-        var fit = new OrthographicCameraFit(new Vector2(width, height));
+        var fit = Fit(camera, new Vector2(width, height));
 
-        fit.Resize(camera, new Int2(1920, 1080));
+        fit.Resize(new Int2(1920, 1080));
 
         Assert.Equal(expected, controller.StepZoom(camera.OrthographicSize, wheel), 5);
         Assert.Equal(0.1f, controller.MinOrthographicSize);
@@ -138,12 +140,115 @@ public class OrthographicCameraFitTests
         var camera = Camera();
         var controller = camera.Entity.Add2DCameraController();
         controller.MaxOrthographicSize = 20f;
-        var fit = new OrthographicCameraFit(new Vector2(16f, 10f));
+        var fit = Fit(camera, new Vector2(16f, 10f));
 
-        fit.Resize(camera, new Int2(400, 800));
+        fit.Resize(new Int2(400, 800));
         Assert.Equal(35.2f, controller.StepZoom(camera.OrthographicSize, -1f));
-        fit.Resize(camera, new Int2(1280, 720));
+        fit.Resize(new Int2(1280, 720));
         Assert.Equal(20f, controller.StepZoom(camera.OrthographicSize, -10f));
+    }
+
+    [Fact]
+    public void ResizeScalesBothEndsOfAnUnfinishedZoomAndPreservesPan()
+    {
+        var camera = Camera();
+        var controller = camera.Entity.Add2DCameraController();
+        controller.EnableSmoothing = true;
+        var fit = Fit(camera, new Vector2(16f, 10f));
+
+        fit.Resize(new Int2(1600, 900));
+        controller.SetZoom(6f);
+        camera.OrthographicSize = 8f;
+        camera.Entity.Transform.Position = new Vector3(3f, 4f, 5f);
+        fit.Resize(new Int2(800, 600));
+
+        Assert.Equal(new Vector3(3f, 4f, 5f), camera.Entity.Transform.Position);
+        Assert.Equal(9.6f, camera.OrthographicSize, 5);
+        controller.ApplySmoothMovement(camera, 0.05f);
+        Assert.Equal(8.4f, camera.OrthographicSize, 5);
+        controller.ApplySmoothMovement(camera, 1f);
+        Assert.Equal(7.2f, camera.OrthographicSize, 5);
+    }
+
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(-1f)]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    public void SetZoomRejectsInvalidHeights(float height)
+    {
+        var camera = Camera();
+        var controller = camera.Entity.Add2DCameraController();
+        Assert.Throws<ArgumentOutOfRangeException>(() => controller.SetZoom(height));
+    }
+
+    [Fact]
+    public void SetZoomUsesItsOwnOrthographicCameraAndKeepsResetSize()
+    {
+        var controller = new Basic2DCameraController { DefaultOrthographicSize = 12f };
+        Assert.Throws<InvalidOperationException>(() => controller.SetZoom(3f));
+
+        var camera = Camera();
+        camera.Entity.Add(controller);
+        camera.Projection = CameraProjectionMode.Perspective;
+        Assert.Throws<InvalidOperationException>(() => controller.SetZoom(3f));
+        camera.Projection = CameraProjectionMode.Orthographic;
+        controller.SetZoom(3f);
+        controller.ApplySmoothMovement(camera, 0.05f);
+        Assert.Equal(3f, camera.OrthographicSize);
+        controller.ResetCameraToDefault(camera);
+        Assert.Equal(12f, camera.OrthographicSize);
+    }
+
+    [Theory]
+    [InlineData(1080f, -100f, 2160f, 100f)]
+    [InlineData(0.04f, 100f, 0.02f, 0.1f)]
+    public void OnlyAnActiveFitExtendsTheWheelRange(float height, float wheel, float extended, float configured)
+    {
+        var camera = Camera();
+        var controller = camera.Entity.Add2DCameraController();
+        var fit = Fit(camera, new Vector2(height, height));
+        var size = new Int2(800, 800);
+        fit.Resize(size);
+        Assert.Equal(extended, controller.StepZoom(height, wheel));
+
+        fit.Enabled = false;
+        fit.Resize(new Int2(400, 800));
+        Assert.Equal(height, camera.OrthographicSize);
+        Assert.Equal(configured, controller.StepZoom(height, wheel));
+
+        controller.SetZoom(5f);
+        fit.Enabled = true;
+        fit.Resize(size);
+        Assert.Equal(height, camera.OrthographicSize);
+        Assert.Equal(extended, controller.StepZoom(height, wheel));
+
+        camera.Entity.Remove(fit);
+        Assert.Equal(configured, controller.StepZoom(height, wheel));
+    }
+
+    [Fact]
+    public void ANewWorldSizeFitsInFullEvenWhenTheViewportAndHeightStayTheSame()
+    {
+        var camera = Camera();
+        var controller = camera.Entity.Add2DCameraController();
+        var fit = Fit(camera, new Vector2(16f, 10f));
+        var size = new Int2(1600, 900);
+        fit.Resize(size);
+        controller.SetZoom(6f);
+        fit.WorldSize = new Vector2(12f, 10f);
+        fit.Resize(size);
+        Assert.Equal(10f, camera.OrthographicSize);
+        fit.WorldSize = new Vector2(48f, 27f);
+        fit.Resize(size);
+        Assert.Equal(27f, camera.OrthographicSize);
+    }
+
+    private static OrthographicCameraFit Fit(CameraComponent camera, Vector2 size)
+    {
+        var fit = new OrthographicCameraFit { WorldSize = size };
+        camera.Entity.Add(fit);
+        return fit;
     }
 
     private static CameraComponent Camera()
@@ -169,7 +274,7 @@ public class OrthographicCameraFitGameTests
     }
 
     [Fact]
-    public void FitPrecedesStartAndDefaultPriorityScriptsAndEndsOnRemoval()
+    public void FitPrecedesStartAndDefaultPriorityScriptsAndRestartsWithItsEntity()
     {
         using var game = new Game();
         var setup = new SceneSetup2D
@@ -192,10 +297,21 @@ public class OrthographicCameraFitGameTests
             await game.Script.NextFrame();
             Assert.Equal(16f, camera.OrthographicSize);
 
+            var fit = Assert.IsType<OrthographicCameraFit>(camera.Entity.Get<OrthographicCameraFit>());
             camera.Entity.Scene = null;
             await game.Script.NextFrame();
+            Assert.Null(fit.FittedHeight);
+            // A returning entity or script gets its first update on the next script tick.
             camera.Entity.Scene = scene;
             camera.AspectRatio = 0.5f;
+            await game.Script.NextFrame();
+            Assert.Equal(32f, camera.OrthographicSize);
+
+            camera.Entity.Remove(fit);
+            camera.AspectRatio = 1f;
+            await game.Script.NextFrame();
+            Assert.Equal(32f, camera.OrthographicSize);
+            camera.Entity.Add(fit);
             await game.Script.NextFrame();
             Assert.Equal(16f, camera.OrthographicSize);
 

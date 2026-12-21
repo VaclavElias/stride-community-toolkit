@@ -261,6 +261,7 @@ void Start(Scene scene)
     overlay.SectionGap = 0;
     overlay.AddSection("Panels", BuildOverlayLines);
     overlay.AddCollapsibleSection("Details", "Panel details", Keys.I, PanelDetails, collapsed: true);
+    overlay.AddSection("Pointer", PointerStatus);
 }
 
 void Update(Scene scene, GameTime gameTime)
@@ -577,6 +578,11 @@ IReadOnlyList<TextElement> BuildOverlayLines() =>
 [
     .. themeMenu?.GetLines() ?? [],
     new("Mouse wheel", "Zoom", Color.Gold),
+];
+
+IReadOnlyList<TextElement> PointerStatus() =>
+[
+    new(""),
     new(hoveredPanel is { } hovered ? $"Under the mouse: panel {hovered.Number}" : "Under the mouse: nothing", Color.LightGray),
 ];
 

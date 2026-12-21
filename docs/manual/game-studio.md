@@ -16,11 +16,13 @@ like any engine component's.
 | `Stride.CommunityToolkit` | Entity Text | Text | A screen-space label that follows the entity; see [Entity Text](rendering/entity-text.md) |
 | | World Text | Text | Text in the scene at the entity's transform; see [World Text](rendering/world-text.md) |
 | | Basic 2D Camera Controller | Camera | Pan and zoom for an orthographic camera; see [Camera Controllers](camera-extensions/camera-controllers.md) |
+| | Orthographic Camera Fit | Camera | Fits a world rectangle to the game window on startup and resize. See [Fit a playfield to the window](code-only/scene-setup.md#fit-a-playfield-to-the-window) |
 | | Basic 3D Camera Controller | Camera | Fly, look and move; see [Camera Controllers](camera-extensions/camera-controllers.md) |
 | | Orbit Camera Controller | Camera | The camera circles a target; see [Camera Controllers](camera-extensions/camera-controllers.md) |
 | | Game Profiler | Debug | Stride's profiler on screen, with its filter, sort and page as properties |
 | | Sound Emitter (runtime instance) | Audio | Keeps a spatialised sound at the entity's position; see [Audio](audio-extensions/index.md) |
 | `Stride.CommunityToolkit.Shapes` | Shape | Rendering | A flat shape at the entity's transform, drawn through a `ShapeBatch`; see [ShapeBatch](rendering/shape-batch.md) |
+| | Screen Fade | Rendering | Fades or wipes over the game view. Set `Order` to place the transition among UI batches. See [Fade and wipe](rendering/shape-batch.md#fade-and-wipe) |
 | | Reference grid | Debug | A numbered grid in world or screen coordinates; see [Reference Grid](rendering/reference-grid.md) |
 | `Stride.CommunityToolkit.Bepu` | Body2DComponent | Physics - Bepu 2D | A dynamic body confined to the XY plane; see [Physics Extensions](physics-extensions/index.md) |
 | | Collidable Gizmo (Bepu) | Physics | Shows or hides the collider gizmos of every collidable on a key |

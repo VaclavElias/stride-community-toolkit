@@ -74,10 +74,10 @@ shapes.DrawDisc(new Vector3(0f, 0.02f, 1.5f), Vector3.UnitY, 3f, Color.OrangeRed
 
 | `AddShapeBatch` parameter | Description |
 |---|---|
-| `order` | Sets the draw order among batches in the same view and stage. Defaults to zero. See [Order overlapping batches](#order-overlapping-batches) |
 | `depthTest` | Set to `true` to let scene geometry hide shapes. The default, `false`, keeps shapes visible through scene geometry |
 | `fill` | A fill source for textured shapes. See [Fill a shape with a texture or a shader](#fill-a-shape-with-a-texture-or-a-shader) |
 | `afterPostEffects` | Draws the batch after the post-processing chain. See [Draw after post effects](#draw-after-post-effects) |
+| `order` | Sets the draw order among batches in the same view and stage. Defaults to zero. See [Order overlapping batches](#order-overlapping-batches) |
 
 `ShapeBatch` is immediate mode, like `SpriteBatch`. Shapes are submitted every frame, drawn once in submission
 order, and discarded. `game.RemoveShapeBatch(batch)` takes a batch out of rendering.
@@ -358,7 +358,9 @@ to each batch. If two interactive batches overlap, query the one on top first.
 [Ship HUD](../code-only/examples/hud.md) draws scenery at `order: -10` behind the instruments at zero.
 The two batches use different shader fills.
 [Split Screen](../code-only/examples/split-screen.md) draws its divider above both camera feeds in
-the UI stage. The screen grid uses `int.MaxValue - 1` and the screen fade uses `int.MaxValue`.
+the UI stage. In the [gallery](../code-only/examples/shape-batch.md), compare the pillar at station 21
+with the two discs at station 28. Press <kbd>O</kbd> at station 28 to change the pink disc's order
+while keeping both discs in the same plane with the same depth settings.
 
 ## Fade and wipe
 
@@ -377,6 +379,21 @@ fade.Cut(covered: true);                              // at once
 `Transition` and `Wipe` run their action between the two halves, which is where a scene is switched or
 a player moved: the player sees the colour and then the result, never the swap half done. `Covered`
 and `IsRunning` say where it is. `E02_3D_SceneSwitching` changes rooms under it.
+
+### Keep a loading indicator visible
+
+By default the fade covers ordinary UI batches and the [screen grid](reference-grid.md) remains
+visible for debugging. To draw a loading indicator above a fade, give its batch a higher order in
+the same view and stage. You can change `fade.Order` during a transition.
+
+```csharp
+var fade = game.AddScreenFade();
+fade.Order = 100;
+var loading = game.AddShapeBatch(afterPostEffects: true, order: 110);
+```
+
+Use distinct orders for layers whose relationship matters. All values are available to the game.
+Text overlays render separately. Hide the grid and any overlay text for a completely black screen.
 
 ## Pick shapes
 

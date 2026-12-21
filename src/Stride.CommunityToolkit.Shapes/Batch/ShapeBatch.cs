@@ -303,7 +303,7 @@ public sealed partial class ShapeBatch : RenderObject
 
     /// <summary>
     /// Draw order among shape batches in the same view and render stage. Lower values draw first.
-    /// The default is zero. Equal values retain the compositor's order.
+    /// The default is zero. For equal values Stride's sort applies, usually the order of registration.
     /// </summary>
     /// <remarks>
     /// Applies to the whole batch, including shapes already submitted this frame. Shapes within a batch

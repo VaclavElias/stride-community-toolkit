@@ -27,8 +27,9 @@ using Stride.Rendering.Materials.ComputeColors;
 //
 // Keys: N and P fly to the next and previous station, Home flies home to the index board, Tab shows
 // one station at a time, L widens the labels, T switches the shapes between the depth-tested batch
-// and the overlay, O swaps which draws first. G, F and + / - change the glow, the fill and the border
-// of the plain shapes. A station that shows a recipe, such as a HUD panel, sets its own.
+// and the overlay. At Batch order, O swaps which disc draws first. G, F and + / - change the glow,
+// the fill and the border of the plain shapes. A station that shows a recipe, such as a HUD panel,
+// sets its own.
 
 // "--station 7" starts the visitor at a station instead of the index board - handy for screenshots
 var startStation = args.Length >= 2 && args[0] == "--station" && int.TryParse(args[1], out var number) ? number : 0;
@@ -56,15 +57,12 @@ game.Run(sceneSetup, start: Start, update: Update);
 void Start(Scene scene)
 {
     // Depth-tested: scene geometry occludes these, so a disc on the floor goes behind a pillar.
-    // Overlay: drawn on top of everything, which is what you want for gizmos and debug marks.
+    // Overlay: gizmos and debug marks show through scene geometry.
     // Three more carry a fill source - a picture, clamped at its edges, the same picture tiled, and a
     // shader - because a shader composition is one fill per batch.
     var picture = GalleryPicture.Create(game.GraphicsDevice);
     var pictures = game.AddShapeBatch(depthTest: true);
     var stripes = game.AddShapeBatch(depthTest: true);
-
-    // Order draws the pink ring over the cyan one even though its batch is created first.
-    var overlay = game.AddShapeBatch(order: 10);
 
     // A third fill is a shader class from this example's Effects folder; its clock is a node composed
     // in, which the station sets every frame
@@ -74,7 +72,10 @@ void Start(Scene scene)
 
     batches = new GalleryBatches(
         Scene: game.AddShapeBatch(depthTest: true),
-        Overlay: overlay,
+        Overlay: game.AddShapeBatch(order: 10),
+        // Only the order exhibit uses these two batches. O leaves every other station alone.
+        Cyan: game.AddShapeBatch(depthTest: true),
+        Pink: game.AddShapeBatch(depthTest: true, order: 1),
         Pictures: pictures,
         Stripes: stripes,
         Stripe: stripes.FillWith(picture, scale: new Vector2(4f, 1f), addressMode: TextureAddressMode.Wrap),
@@ -119,6 +120,8 @@ void Update(Scene scene, GameTime gameTime)
     submitted = Submitted() - before;
 }
 
+bool AtBatchOrder() => !gallery.Flying && gallery.CurrentStation?.Exhibit == Stations.BatchOrder;
+
 void HandleInput()
 {
     if (game.Input.IsKeyPressed(Keys.N)) gallery.Step(+1);
@@ -126,7 +129,7 @@ void HandleInput()
     if (game.Input.IsKeyPressed(Keys.Home)) gallery.GoHome();
     if (game.Input.IsKeyPressed(Keys.Tab)) gallery.Solo = !gallery.Solo;
     if (game.Input.IsKeyPressed(Keys.T)) depthTested = !depthTested;
-    if (game.Input.IsKeyPressed(Keys.O)) batches.Overlay.Order = -batches.Overlay.Order;
+    if (AtBatchOrder() && game.Input.IsKeyPressed(Keys.O)) batches.Pink.Order = -batches.Pink.Order;
 
     if (game.Input.IsKeyPressed(Keys.L))
     {
@@ -167,7 +170,8 @@ void HandleInput()
     }
 }
 
-int Submitted() => batches.Scene.Count + batches.Overlay.Count + batches.Pictures.Count + batches.Stripes.Count + batches.Shaded.Count;
+int Submitted() => batches.Scene.Count + batches.Overlay.Count + batches.Pictures.Count + batches.Stripes.Count
+    + batches.Shaded.Count + batches.Cyan.Count + batches.Pink.Count;
 
 IReadOnlyList<TextElement> BuildOverlayLines()
 {
@@ -179,13 +183,18 @@ IReadOnlyList<TextElement> BuildOverlayLines()
         new("Tab", gallery.Solo ? "One station at a time" : "Every station", Color.Gold),
         new("L", gallery.LabelDetail switch { 0 => "Labels: the number", 1 => "Labels: the number and the method", _ => "Labels: everything" }, Color.Gold),
         new("T", depthTested ? "Depth tested: the scene occludes shapes" : "Overlay: shapes draw on top", Color.Gold),
-        new("O", batches.Overlay.Order > 0 ? "Overlay batch draws last" : "Overlay batch draws first", Color.Gold),
         new(["+", "-"], $"Border {style.BorderWidth:0} px (plain shapes)", Color.Gold),
         new("F", $"Fill {style.FillAlpha:0.00}", Color.Gold),
         new("G", $"Glow {style.GlowWidth:0} px", Color.Gold),
-        new(""),
-        new($"{submitted} shapes this frame, {gallery.Stations.Count} stations", Color.LightGreen),
     ];
+
+    if (AtBatchOrder())
+    {
+        lines.Add(new("O", batches.Pink.Order > 0 ? "Swap order (pink on top)" : "Swap order (cyan on top)", Color.Gold));
+    }
+
+    lines.Add(new(""));
+    lines.Add(new($"{submitted} shapes this frame, {gallery.Stations.Count} stations", Color.LightGreen));
 
     // The index board is the full list; here, only where the visitor stands
     if (gallery.CurrentStation is not { } station)
@@ -244,7 +253,8 @@ concepts:
   - HUD panels with glowing edges and glowing world text, including a live counter
   - Fill colours, an outer glow in pixels, dashes animated through their phase, gradients and opacity
   - The soft depth fade, where a shape melts into geometry instead of cutting off
-  - Press O to swap the order of overlapping rings while the pillar still hides only the depth-tested ring
+  - See the pillar hide only the depth-tested ring at station 21
+  - Press O at station 28 to swap the order of two translucent discs
   - Textured fills from a fill source, clamped for a picture and wrapped for a scrolling stripe
   - A second camera rendered into an HDR texture and filled into a shape, built from the engine's own renderers
 tags:

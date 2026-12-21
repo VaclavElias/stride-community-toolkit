@@ -42,7 +42,7 @@ with a short Y axis in the middle. Scene geometry hides the lines behind it.
 
 ![The screen grid: pixels counted from the top left corner, X to the right, Y down](media/reference-grid-screen.webp)
 
-The screen grid counts pixels from the top left corner and is drawn over everything. Its unit is the one
+The screen grid counts pixels from the top left corner and draws over the scene. Its unit is the one
 `ShapeBatch` and screen-space text use, which follows the display scale: on a 150% display, 100 on the grid is
 150 pixels of the monitor. The overlay line then reads `[G] Grid: screen, 1 = 1.5 px`.
 
@@ -101,8 +101,9 @@ Remarks:
 - The grid draws with two batches of its own. It does not become the batch that `ShapeComponent` draws
   through, and it does not change the state of any batch you created.
 - The screen grid's lines draw above batches at the default [draw order](shape-batch.md#order-overlapping-batches).
-  A higher-order batch such as `ScreenFade` can cover the lines. The numbers and cursor readout draw
-  separately as text and stay visible during a fade.
+  By default, both the lines and the labels stay visible during a [fade](shape-batch.md#fade-and-wipe).
+  Higher orders can cover the lines. The numbers and cursor readout draw separately as text.
+  Set `grid.Visible = false` to hide the entire grid.
 
 ## See also
 

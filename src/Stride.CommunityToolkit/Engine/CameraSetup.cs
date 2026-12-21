@@ -25,7 +25,9 @@ public sealed record CameraSetup(CameraProjectionMode Projection, Vector3 Positi
     /// <summary>Whether the 3D controller puts its key help on the overlay at all. Defaults to <see langword="true"/>.</summary>
     public bool ShowHelp { get; init; } = true;
 
-    private Vector2? FitSize { get; init; }
+    /// <summary>The rectangle requested by <see cref="FitTo"/>, or <see langword="null"/> for a fixed view.
+    /// Change <see cref="OrthographicCameraFit.WorldSize"/> on the camera entity to fit another rectangle at run time.</summary>
+    public Vector2? FitSize { get; private init; }
 
     /// <summary>A perspective camera, at <see cref="CameraDefaults.Initial3DPosition"/> looking at the origin unless told otherwise.</summary>
     /// <param name="position">The initial position, or <see langword="null"/> for <see cref="CameraDefaults.Initial3DPosition"/>.</param>
@@ -47,9 +49,9 @@ public sealed record CameraSetup(CameraProjectionMode Projection, Vector3 Positi
     /// <returns>A copy of this setup with the fit in place of any fixed <see cref="OrthographicSize"/>.</returns>
     /// <remarks>
     /// The fit takes precedence over <see cref="OrthographicSize"/>, even on a later <c>with</c> copy.
-    /// It preserves proportions and stops when the camera leaves the scene.
-    /// With a controller, pan and zoom remain available between resizes and H restores the starting position
-    /// and latest fit. If the fitted height exceeds the maximum, the wheel can zoom out to twice that height.
+    /// Adds <see cref="OrthographicCameraFit"/> to the camera entity. With a controller, resizing preserves
+    /// pan and relative zoom. H restores the starting position and latest fit.
+    /// If the fitted height exceeds the maximum, the wheel can zoom out to twice that height.
     /// If it falls below the minimum, the wheel can zoom in to half that height. The configured limits stay unchanged.
     /// </remarks>
     /// <exception cref="InvalidOperationException">This camera uses perspective projection.</exception>
@@ -57,11 +59,7 @@ public sealed record CameraSetup(CameraProjectionMode Projection, Vector3 Positi
     public CameraSetup FitTo(Vector2 worldSize)
     {
         ValidateFitProjection();
-
-        if (!float.IsFinite(worldSize.X) || !float.IsFinite(worldSize.Y) || worldSize.X <= 0f || worldSize.Y <= 0f)
-        {
-            throw new ArgumentOutOfRangeException(nameof(worldSize), worldSize, "Both dimensions must be finite and greater than zero.");
-        }
+        OrthographicCameraFit.ValidateSize(worldSize);
 
         return this with { FitSize = worldSize, OrthographicSize = null };
     }
@@ -99,7 +97,12 @@ public sealed record CameraSetup(CameraProjectionMode Projection, Vector3 Positi
 
         if (FitSize is { } worldSize)
         {
-            new OrthographicCameraFit(worldSize).Attach(game, entity.Get<CameraComponent>());
+            var fit = new OrthographicCameraFit { WorldSize = worldSize };
+            entity.Add(fit);
+
+            // The game's start callback can inspect the camera before scripts get their first update.
+            var buffer = game.GraphicsDevice.Presenter.BackBuffer;
+            fit.Resize(new Int2(buffer.Width, buffer.Height));
         }
 
         return entity;

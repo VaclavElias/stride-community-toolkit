@@ -145,8 +145,8 @@ public sealed class ReferenceGrid : SyncScript
         var world = ShapeBatchExtensions.Create(Game, depthTest: true, fill: null, afterPostEffects: false);
         var overlay = ShapeBatchExtensions.Create(Game, depthTest: false, fill: null, afterPostEffects: true);
 
-        // The screen grid lies over the picture. Leave the last order for the screen fade.
-        overlay.Order = int.MaxValue - 1;
+        // Keep the lines visible alongside the grid's text during a fade.
+        overlay.Order = ShapeBatchExtensions.ScreenGridOrder;
 
         _canvas = new GridCanvas(this, world, overlay, Entity);
 

@@ -6,7 +6,9 @@ namespace E11_3D_ShapeBatch_Gallery;
 
 /// <summary>The batches the gallery draws through, so a station can pick the one it is about.</summary>
 /// <param name="Scene">Depth-tested: the ground and the pillars occlude these shapes.</param>
-/// <param name="Overlay">Drawn over everything, the gizmo batch.</param>
+/// <param name="Overlay">Gizmos draw above the exhibits with depth testing off.</param>
+/// <param name="Cyan">The fixed batch at the order station.</param>
+/// <param name="Pink">The batch that moves above and below cyan at the order station.</param>
 /// <param name="Pictures">Depth-tested, filled with the gallery's picture, clamped at its edges.</param>
 /// <param name="Stripes">Depth-tested, the same picture tiled four times across and free to scroll.</param>
 /// <param name="Stripe">The node behind <see cref="Stripes"/>, whose offset a station animates.</param>
@@ -15,6 +17,8 @@ namespace E11_3D_ShapeBatch_Gallery;
 public sealed record GalleryBatches(
     ShapeBatch Scene,
     ShapeBatch Overlay,
+    ShapeBatch Cyan,
+    ShapeBatch Pink,
     ShapeBatch Pictures,
     ShapeBatch Stripes,
     ComputeTextureColor Stripe,
@@ -71,7 +75,7 @@ public sealed class ShapeStation : GalleryStation
         batch.Viewport = null;
     }
 
-    /// <summary>Resets every batch of the gallery, before an exhibit draws.</summary>
+    /// <summary>Resets the shared batches before an exhibit draws.</summary>
     public void ResetAll()
     {
         ResetStyle(Batches.Scene);

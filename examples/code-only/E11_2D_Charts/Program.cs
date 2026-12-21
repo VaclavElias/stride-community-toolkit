@@ -74,7 +74,7 @@ void Start(Scene scene)
     // The chart is told which camera looks at it: a scene can hold several
     camera = cameraEntity.Get<CameraComponent>();
 
-    if (zoomArg > 0f) camera.OrthographicSize = zoomArg;
+    if (float.IsFinite(zoomArg) && zoomArg > 0f) controller.SetZoom(zoomArg);
 
     // Light2D is the flat preset: dark axes, a major and minor grid, no glow, and labels that keep their
     // pixel size while zooming. Everything below is a change to one group of it.

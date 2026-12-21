@@ -16,19 +16,32 @@ The toolkit moves faster than the Stride Game Engine, so expect frequent release
 - Built against Stride 4.4.4 (was 4.4.3). What a game's own shaders see: a `bool` in a `cbuffer` or a structured buffer takes 4 bytes, so the C# struct that fills it uses `uint`, and `Buffer<bool>` is an error; the initial value of a `static` is computed when the shader starts and can no longer read streams or call a method another shader overrides; a texture, sampler or buffer declared inside a `cbuffer` is an error and belongs in an `rgroup`; a `cbuffer` member after an array is packed into the array's last element; `sampler` as a type is written `SamplerState`. The toolkit's shaders needed no change. Elsewhere: Vulkan needs the `scalarBlockLayout` device feature, macOS is Apple silicon only, a vsync change applies on the next frame, a light whose shadow map cannot be made renders unshadowed where it threw, and `PerfMonitor`'s draw call and triangle counts are higher because the engine now counts every command list. The engine's own notes: [Stride 4.4.4](https://github.com/stride3d/stride/releases/tag/releases/4.4.4).
 - `Buffer.SetDataPinned(commandList, span)` and its class `BufferExtensions` are removed; call `buffer.SetData(commandList, span)`. Stride 4.4.3 pins the span itself in its Direct3D 11 upload, which was the helper's only job.
 
+#### Rebuild callers of AddShapeBatch
+
+| Before | After | Note |
+|---|---|---|
+| The existing method ended with `afterPostEffects`. | One signature takes an optional final `int order = 0`. | Existing calls with Boolean arguments keep working. Rebuild assemblies compiled against an earlier release. |
+
+#### Draw a UI batch above a fade
+
+| Before | After | Note |
+|---|---|---|
+| A UI batch added after the fade could draw over it. | The fade covers default-order UI batches regardless of creation order. The debug grid stays visible. | Set `fade.Order = 100` and use [a higher UI order](../manual/rendering/shape-batch.md#keep-a-loading-indicator-visible) for a persistent overlay. |
+
 ### 🎉 New Features
 
 #### Fit an orthographic camera on resize
 
 | Before | After | Note |
 |---|---|---|
-| A fixed view height could crop the sides of a playfield on narrow windows. | [`CameraSetup.Orthographic().FitTo(worldSize)`](../manual/code-only/scene-setup.md#fit-a-playfield-to-the-window) keeps both dimensions in view. | The fit works without a controller. With one, H restores the latest fit and smoothing respects it. |
+| A fixed view height could crop the sides of a playfield on narrow windows. | [`CameraSetup.Orthographic().FitTo(worldSize)`](../manual/code-only/scene-setup.md#fit-a-playfield-to-the-window) keeps both dimensions in view. | Change `OrthographicCameraFit.WorldSize` at runtime or add the script in Game Studio. `CameraSetup.FitSize` exposes the original request. |
+| The controller could ease back after a game set the view height. | `Basic2DCameraController.SetZoom(height)` sets the view and smoothing target together. | Resizing preserves relative zoom. H restores the latest fit. An out-of-range fit [extends the wheel range](../manual/camera-extensions/camera-controllers.md) temporarily. |
 
 #### Order shape batches
 
 | Before | After | Note |
 |---|---|---|
-| Overlapping batches relied on the compositor's sort order. | Use [`AddShapeBatch(order: -10)`](../manual/rendering/shape-batch.md#order-overlapping-batches) to draw behind default batches or change `batch.Order` at runtime. | Lower values draw first within a view and stage. Ties retain Stride's order. The screen grid and fade use the last two orders. |
+| Overlapping batches relied on the compositor's sort order. | Use [`AddShapeBatch(order: -10)`](../manual/rendering/shape-batch.md#order-overlapping-batches) to draw behind default batches or change `batch.Order` at runtime. | Lower values draw first within a view and stage. Ties retain Stride's order. |
 
 #### Angular gradients for ShapeBatch
 
@@ -38,7 +51,7 @@ The toolkit moves faster than the Stride Game Engine, so expect frequent release
 
 ### 🐞 Bug Fixes
 
-- With smoothing off, `Basic2DCameraController` zooms from the camera's current orthographic size, including a size set by the game. The first wheel step after `FitTo` also respects fits outside the configured zoom range.
+- With smoothing off, `Basic2DCameraController` zooms from the camera's current orthographic size, including a size set by the game.
 - `SoundEmitterScript` no longer writes the engine's internal emitter matrix, which Stride 4.4.4 removed: the engine builds it from the emitter's position, forward and up, so HRTF sound no longer changes with the scale of the emitting entity.
 
 ### 📄 Docs
@@ -52,8 +65,8 @@ The toolkit moves faster than the Stride Game Engine, so expect frequent release
 
 | Before | After | Note |
 |---|---|---|
-| Narrow windows could crop Pong's paddles or the outer Panels columns. | Pong, Panels and Ship HUD use `FitTo`. | Press I in Panels for details or F1 in Pong for controls. Both start collapsed to leave the content visible. |
-| The gallery used depth testing to compare two rings. | Press O at the Overlay batch station to swap the rings' draw order. | The pillar still hides only the cyan ring. Split Screen also draws its divider in a separate batch above both feeds. |
+| Narrow windows could crop Pong's paddles or the outer Panels columns. | Pong, Panels and Ship HUD use `FitTo`. | Press I in Panels for details above the pointer status. Pong leaves a side margin and shows its controls until the first match. F1 opens them again. |
+| The gallery used depth testing to compare two rings. | Station 21 shows depth testing. Press O at station 28 to swap the order of two translucent discs. | The order change affects only those discs. Split Screen also draws its divider in a separate batch above both feeds. |
 
 #### Ship HUD flight deck
 

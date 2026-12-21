@@ -11,13 +11,6 @@ namespace Stride.CommunityToolkit.Tests.Rendering;
 public class ShapeBatchOrderTests
 {
     [Fact]
-    public void ExistingDefaultLiteralCallsStillResolve()
-    {
-        // A default literal can be either a bool or an int. This call must remain unambiguous.
-        Assert.Throws<ArgumentNullException>(() => ShapeBatchExtensions.AddShapeBatch(null!, default));
-    }
-
-    [Fact]
     public void SignedOrderOverridesTheCompositorOrderWithoutMovingOtherFeatures()
     {
         using var feature = new ShapeBatchFeature();
@@ -86,12 +79,21 @@ public class ShapeBatchOrderGameTests
             game.AddGrid(GridSpace.Screen).Visible = false;
             await WaitForRegistration();
             var grid = Assert.Single(Overlays());
-            Assert.Equal(int.MaxValue - 1, grid.Order);
+            var transition = game.AddScreenFade();
+            Assert.InRange(transition.Order, 1, grid.Order - 1);
 
-            game.AddScreenFade();
+            transition.Order = 100;
             await WaitForRegistration();
             var fade = Assert.Single(Overlays(), batch => batch != grid);
-            Assert.Equal(int.MaxValue, fade.Order);
+            Assert.Equal(100, fade.Order);
+
+            var hud = game.AddShapeBatch(default, afterPostEffects: true, order: 110);
+            Assert.True(hud.Order > fade.Order);
+            transition.Cut(covered: true);
+            transition.Order = 120;
+            Assert.Equal(120, fade.Order);
+            Assert.True(hud.Order < fade.Order);
+            Assert.Equal(1f, transition.Covered);
 
             game.Exit();
         }, context: new GameContextHeadless());

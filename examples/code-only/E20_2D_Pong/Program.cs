@@ -36,7 +36,7 @@ using var game = new Game();
 game.Run(new SceneSetup2D
 {
     ClearColor = court,
-    Camera = CameraSetup.Orthographic().FitTo(new Vector2(Court.HalfWidth * 2f, 10f)),
+    Camera = CameraSetup.Orthographic().FitTo(new Vector2(Court.HalfWidth * 2f + 1f, 10f)),
     Ground = null,
     WindowTitle = "Pong - Stride Community Toolkit",
     Resizable = true,
@@ -87,18 +87,20 @@ void Start(Scene scene)
 
     scene.Entities.Add(new Entity("Referee") { referee });
 
-    // Keep the score clear even in a narrow window. F1 opens the full list of controls.
-    keys = TextOverlay.GetOrCreate(game).AddCollapsibleSection("Pong", "Controls (one player)", Keys.F1, () =>
+    // Show the controls during the demo. F1 opens them again during play.
+    var overlay = TextOverlay.GetOrCreate(game);
+    overlay.BackgroundColor = new Color(8, 12, 20, 236);
+    keys = overlay.AddCollapsibleSection("Pong", "1 player controls", Keys.F1, () =>
     [
         new(["W", "S"], "Left paddle", Color.Gold),
-        new(["Up", "Down"], "Right paddle, with two players", Color.Gold),
-        new("P", referee.TwoPlayers ? "Right paddle: a second player" : "Right paddle: the computer", Color.Gold),
-        new("Space", "Play, and serve after a point", Color.Gold),
+        new(["Up", "Down"], "Player 2", Color.Gold),
+        new("P", referee.TwoPlayers ? "Play solo" : "Add player 2", Color.Gold),
+        new("Space", "Play or serve", Color.Gold),
         new(""),
         new($"First to {Court.WinningScore} wins", Color.LightGreen),
-        new("Hit the ball with the end of the paddle", Color.LightGray),
+        new("Hit near either end", Color.LightGray),
         new("for a steep return.", Color.LightGray),
-    ], collapsed: true);
+    ], collapsed: false);
 
     Entity Rectangle(string name, Vector2 size, Vector3 position, Material fill)
     {
@@ -133,7 +135,7 @@ void Update(Scene scene, GameTime time)
     if (game.Input.IsKeyPressed(Keys.P))
     {
         referee.TwoPlayers = !referee.TwoPlayers;
-        keys.Title = referee.TwoPlayers ? "Controls (two players)" : "Controls (one player)";
+        keys.Title = referee.TwoPlayers ? "2 player controls" : "1 player controls";
     }
 
     // Once, when the first match starts

@@ -30,7 +30,8 @@ The `Program.cs` file shows how to:
 - HUD panels with glowing edges and glowing world text, including a live counter
 - Fill colours, an outer glow in pixels, dashes animated through their phase, gradients and opacity
 - The soft depth fade, where a shape melts into geometry instead of cutting off
-- Press O to swap the order of overlapping rings while the pillar still hides only the depth-tested ring
+- See the pillar hide only the depth-tested ring at station 21
+- Press O at station 28 to swap the order of two translucent discs
 - Textured fills from a fill source, clamped for a picture and wrapped for a scrolling stripe
 - A second camera rendered into an HDR texture and filled into a shape, built from the engine's own renderers
 
@@ -38,4 +39,4 @@ The `Program.cs` file shows how to:
 
 View on [GitHub](https://github.com/stride3d/stride-community-toolkit/tree/main/examples/code-only/E11_3D_ShapeBatch_Gallery).
 
-[!code-csharp[](../../../../examples/code-only/E11_3D_ShapeBatch_Gallery/Program.cs?start=1&end=202)]
+[!code-csharp[](../../../../examples/code-only/E11_3D_ShapeBatch_Gallery/Program.cs?start=1&end=211)]

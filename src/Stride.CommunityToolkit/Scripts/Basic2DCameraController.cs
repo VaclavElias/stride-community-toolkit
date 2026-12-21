@@ -1,8 +1,10 @@
+using Stride.CommunityToolkit.Engine;
 using Stride.CommunityToolkit.Input;
 using Stride.CommunityToolkit.Rendering;
 using Stride.CommunityToolkit.Rendering.Overlay;
 using Stride.CommunityToolkit.Rendering.Text;
 using Stride.Engine;
+using Stride.Engine.Processors;
 using Stride.Input;
 
 namespace Stride.CommunityToolkit.Scripts;
@@ -72,11 +74,13 @@ public class Basic2DCameraController : SyncScript
 
     /// <summary>
     /// Gets or sets the minimum orthographic size, representing maximum zoom in.
+    /// If an active fit is smaller, the wheel can zoom in to half the fitted height.
     /// </summary>
     public float MinOrthographicSize { get; set; } = 0.1f;
 
     /// <summary>
     /// Gets or sets the maximum orthographic size, representing maximum zoom out.
+    /// If an active fit is larger, the wheel can zoom out to twice the fitted height.
     /// </summary>
     public float MaxOrthographicSize { get; set; } = 100.0f;
 
@@ -215,7 +219,6 @@ public class Basic2DCameraController : SyncScript
     private float _startOrthographicSize;
     private Vector3 _targetPosition;
     private float _targetOrthographicSize;
-    private float? _fittedHeight;
 
     private TextOverlaySection? _instructions;
 
@@ -485,12 +488,44 @@ public class Basic2DCameraController : SyncScript
             camera.OrthographicSize = _targetOrthographicSize;
     }
 
-    /// <summary>Updates the view, smoothing target and reset size together on each fit.</summary>
-    internal void SetFittedZoom(CameraComponent camera, float height)
+    /// <summary>
+    /// Sets the visible height immediately, including the smoothing target. Keeps the current position,
+    /// reset size and wheel limits. Smaller heights zoom in.
+    /// </summary>
+    /// <param name="orthographicSize">A finite, positive height in world units.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The height is non-positive or non-finite.</exception>
+    /// <exception cref="InvalidOperationException">The controller has no orthographic camera on its entity.</exception>
+    public void SetZoom(float orthographicSize)
     {
-        _fittedHeight = height;
+        if (!float.IsFinite(orthographicSize) || orthographicSize <= 0f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(orthographicSize), orthographicSize, "The view height must be finite and greater than zero.");
+        }
+
+        if (Entity?.Get<CameraComponent>() is not { Projection: CameraProjectionMode.Orthographic } camera)
+        {
+            throw new InvalidOperationException("Attach the controller to an orthographic camera before calling SetZoom.");
+        }
+
+        SetZoom(camera, orthographicSize);
+    }
+
+    /// <summary>Tracks the full view for H while preserving any zoom in progress across resizes.</summary>
+    internal void SetFittedZoom(CameraComponent camera, float height, float? previousHeight)
+    {
         DefaultOrthographicSize = height;
-        SetZoom(camera, height);
+        if (previousHeight is not { } previous)
+        {
+            SetZoom(camera, height);
+            return;
+        }
+
+        // Scale the two ends separately so an eased wheel step continues from the visible view.
+        var target = EnableSmoothing ? _targetOrthographicSize : camera.OrthographicSize;
+        camera.OrthographicSize = Scale(camera.OrthographicSize);
+        _targetOrthographicSize = Scale(target);
+
+        float Scale(float size) => (float)Math.Clamp((double)size * height / previous, float.Epsilon, float.MaxValue);
     }
 
     /// <summary>Allows a factor of two beyond an out-of-range fit without changing the game's limits on resize.</summary>
@@ -499,7 +534,7 @@ public class Basic2DCameraController : SyncScript
         var min = MinOrthographicSize;
         var max = MaxOrthographicSize;
 
-        if (_fittedHeight is { } fit)
+        if (Entity.Get<OrthographicCameraFit>()?.FittedHeight is { } fit)
         {
             if (fit < min) min = Math.Max(float.Epsilon, fit / 2f);
             if (fit > max) max = Math.Min(float.MaxValue, fit * 2f);
@@ -525,7 +560,7 @@ public class Basic2DCameraController : SyncScript
     }
 
     /// <summary>Moves the live zoom and its smoothing target together so the next update keeps the new size.</summary>
-    internal void SetZoom(CameraComponent camera, float size)
+    private void SetZoom(CameraComponent camera, float size)
     {
         _targetOrthographicSize = size;
         camera.OrthographicSize = size;

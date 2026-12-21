@@ -16,6 +16,9 @@ namespace E11_3D_ShapeBatch_Gallery;
 /// </summary>
 public static class Stations
 {
+    public static Exhibit<ShapeStation> BatchOrder { get; } = new("Batch order", "O swaps which disc draws last",
+        nameof(ShapeBatch.Order), Update: EffectStations.BatchOrder, Anchor: new Vector3(-4.6f, 4.7f, 0f));
+
     public static IReadOnlyList<Exhibit<ShapeStation>> All { get; } =
     [
         new("Disc", "filled discs on the ground, pulsing", nameof(ShapeBatch.DrawDisc), Update: ShapeStations.Disc),
@@ -38,13 +41,14 @@ public static class Stations
         new("Gradient", "a fill that runs to a colour, or fades to nothing", nameof(ShapeBatch.Gradient), Update: EffectStations.Gradient, Anchor: new Vector3(0f, 3.4f, 0f)),
         new("Opacity", "border, fill and glow dimmed together", nameof(ShapeBatch.Opacity), Update: EffectStations.Opacity, Anchor: new Vector3(-3.6f, 3f, 0f)),
         new("Depth fade", "a shape that melts into geometry instead of cutting off", nameof(ShapeBatch.DepthFade), Update: EffectStations.DepthFade, Pillars: 1, Anchor: new Vector3(-3.5f, 0.6f, -0.4f)),
-        new("Overlay batch", "O swaps pink and cyan at the crossings", nameof(ShapeBatch.Order), Update: EffectStations.OverlayBatch, Pillars: 1, Anchor: new Vector3(-3.5f, 4.8f, -1.5f)),
+        new("Overlay batch", "pink shows through the pillar", nameof(ShapeBatch.DepthTest), Update: EffectStations.OverlayBatch, Pillars: 1, Anchor: new Vector3(-3.5f, 4.8f, -1.5f)),
         new("Screen shapes", "a HUD in pixels from the same batch, shown while you stand here", nameof(ShapeBatch.Screen), Update: EffectStations.ScreenHud),
         new("Textured fill", "a picture inside an outlined shape", nameof(ShapeBatch.FillSource), Update: EffectStations.TexturedFill, Anchor: new Vector3(-2.5f, 0.6f, 0f)),
         new("Scrolling texture", "the picture tiled and moving, one offset a frame", nameof(ShapeBatch.FillWith), Update: EffectStations.ScrollingTexture, Anchor: new Vector3(0f, 0.6f, 0f)),
         new("Shader fill", "a fill computed by a shader class of your own, no texture", nameof(ShapeBatch.FillSource), Update: EffectStations.ShaderFill, Anchor: new Vector3(0f, 0.6f, 0f)),
         new("Second camera in a panel", "a live view from another camera, inside a shape", nameof(RenderTextureSceneRenderer), Setup: EffectStations.MirrorSetup, Update: EffectStations.Mirror, Pillars: 1, Anchor: new Vector3(-2.5f, 1f, -1f)),
         new("Picking", "which shape is under the mouse: the batch knows, from what it drew", nameof(ShapeBatch.TryPick), Setup: EffectStations.PickingSetup, Update: EffectStations.Picking, Anchor: new Vector3(0f, 0.3f, 1.5f)),
+        BatchOrder,
     ];
 }
 

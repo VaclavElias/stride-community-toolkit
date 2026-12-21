@@ -94,18 +94,30 @@ game.Run(new SceneSetup2D
 ```
 
 In a 16:9 window the camera shows 10 world units vertically. At 4:3 it shows 12 to keep the full width
-of 16 visible. [Pong](examples/pong.md) uses this setup so the arrow keys stay available to the players.
+of 16 visible. [Pong](examples/pong.md) fits 17 by 10 to give its 16-unit court a half-unit margin on
+each side. It leaves out the controller so the arrow keys stay available to the players.
 
 For a view you can explore, chain `.WithController()` as in [Panels](examples/2d-scene-panels.md).
-You can pan and zoom between resizes. Resizing reapplies the fitted zoom around the current centre.
-Press <kbd>H</kbd> to return to the starting position and the latest fit, including with smoothing enabled.
-If the fitted height exceeds the controller's maximum, you can zoom out to twice the fitted height.
-For a fit below the minimum, you can zoom in to half the fitted height. These adjustments last until
-the next fit and leave the configured limits unchanged.
+Resizing preserves the current centre and zoom relative to the fit. If you zoom from 10 to 6 units
+high, then resize to a window where the full fit is 12 units high, the view becomes 7.2 units high.
+Press <kbd>H</kbd> to return to the starting position and the latest full fit.
+
+`CameraSetup.FitSize` gives you the original rectangle. To change it at run time, get the
+`OrthographicCameraFit` script that `FitTo` adds to the camera entity. You can also add
+**Orthographic Camera Fit** to an orthographic camera in Game Studio under **Camera**.
+
+```csharp
+var fit = camera.Entity.Get<OrthographicCameraFit>();
+fit.WorldSize = new Vector2(48f, 27f);
+```
+
+Changing the dimensions fits the new area in full on the next update. Set `fit.Enabled = false`
+to keep the current view while the window changes. Re-enabling the script or returning its entity
+to the scene fits the area again. The script waits while the camera is missing or uses perspective.
 
 The fit follows the main window's back buffer. A camera with `UseCustomAspectRatio` uses its own
-aspect ratio. Fitting stops when the camera leaves the scene. Adding the camera back leaves its zoom
-under your control. Size any screen text and overlays separately, since they use pixels.
+aspect ratio. Size screen text and overlays separately, since they use pixels. See
+[2D camera controls](../camera-extensions/camera-controllers.md) for programmatic zoom and wheel limits.
 
 ### LightingSetup
 

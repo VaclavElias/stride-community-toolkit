@@ -21,6 +21,7 @@ namespace Stride.CommunityToolkit.Shapes;
 /// A transition started while another runs replaces it from the cover the screen has at that moment.
 /// </para>
 /// </remarks>
+[DataContract(nameof(ScreenFade))]
 [Display("Screen Fade")]
 [ComponentCategory("Rendering")]
 public sealed class ScreenFade : SyncScript
@@ -38,6 +39,21 @@ public sealed class ScreenFade : SyncScript
 
     /// <summary>Gets or sets the colour the screen fades to. Defaults to black.</summary>
     public Color Color { get; set; } = Color.Black;
+
+    /// <summary>
+    /// Draw order among shape batches in the same view and stage. Defaults to above ordinary batches
+    /// and below the screen grid. Set a higher order on a UI batch to keep it visible through a fade.
+    /// Changing this value applies on the next draw, including during a transition.
+    /// </summary>
+    public int Order
+    {
+        get;
+        set
+        {
+            field = value;
+            _batch?.Order = value;
+        }
+    } = ShapeBatchExtensions.DefaultFadeOrder;
 
     /// <summary>Gets how much of the screen is covered now, 0 clear to 1 covered.</summary>
     public float Covered { get; private set; }
@@ -75,7 +91,7 @@ public sealed class ScreenFade : SyncScript
     public override void Start()
     {
         _batch = ShapeBatchExtensions.Create(Game, depthTest: false, fill: null, afterPostEffects: true);
-        _batch.Order = int.MaxValue;
+        _batch.Order = Order;
     }
 
     /// <summary>Takes the batch out of rendering when the fade leaves the scene.</summary>

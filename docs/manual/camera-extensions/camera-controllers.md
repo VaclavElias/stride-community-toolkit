@@ -65,7 +65,17 @@ Three defaults to know:
 
 To frame a playfield at startup and on resize, use
 [`CameraSetup.Orthographic().FitTo(worldSize).WithController()`](../code-only/scene-setup.md#fit-a-playfield-to-the-window).
-The fit updates the current zoom, smoothing target and `DefaultOrthographicSize` together.
+On resize the controller scales the current view and the smoothing target by the same factor.
+`DefaultOrthographicSize` tracks the full fit for <kbd>H</kbd>.
+
+Use `controller.SetZoom(6f)` to show six world units vertically. It sets both the view and the
+smoothing target immediately, leaving the position and reset size alone. Pass a finite positive height.
+The wheel limits apply to wheel input only.
+
+If the fit exceeds `MaxOrthographicSize`, the wheel can zoom out to twice the fitted height.
+If it falls below `MinOrthographicSize`, the wheel can zoom in to half that height. The configured
+values stay unchanged. Their normal range applies again when the fit returns inside it or you
+disable or remove the fit script.
 
 ### Optional behaviours
 
